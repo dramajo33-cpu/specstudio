@@ -54,7 +54,7 @@ export async function aiPage(ctx) {
       h('h1', null, 'إعدادات الذكاء الاصطناعي'),
       h('div', { class: 'card accent', 'aria-labelledby': 'st' },
         h('h2', { id: 'st' }, 'مزوّد الذكاء الاصطناعي: Eden AI'),
-        h('div', { class: 'statusline', role: 'status', 'aria-live': 'polite' }, testing ? spinner(true) : null, badge(ps.en, ps.tone), h('span', null, ps.ar)),
+        h('div', { class: 'statusline', role: 'status', 'aria-live': 'polite' }, testing ? spinner(true) : null, badge(translate(ps.ar), ps.tone)),
         note ? h('p', { class: `save-state ${note.tone}`, role: 'status' }, note.text) : null,
         h('dl', { class: 'kv' },
           h('dt', null, 'المفتاح المحفوظ'), h('dd', { class: 'mono' }, view.has_key ? view.key_hint : '—'),
