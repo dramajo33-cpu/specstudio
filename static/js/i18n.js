@@ -126,6 +126,14 @@ const DICT = {
   'استُعيد المشروع من ZIP': 'Project restored from ZIP',
   'خُفِّض ادعاء «حقيقة» بلا مصدر موثّق إلى «افتراض».': 'A claim marked as “Fact” without a verified source was downgraded to “Assumption”.',
   'التقدم الفعلي': 'Actual progress',
+  'المشروع مكتمل وجاهز للتصدير': 'The project is complete and ready to export',
+  'عالج العوائق المذكورة ثم تابع': 'Resolve the blockers listed above, then continue',
+  'أجب عن السؤال المعلق': 'Answer the pending question',
+  'راجع المخرجات ثم اعتمدها لفتح المرحلة التالية': 'Review and approve the outputs to unlock the next stage',
+  'أرسل المسودة للمراجعة بعد تصحيح أخطاء التحقق': 'Fix the validation errors, then submit the draft for review',
+  'تابع الحوار مع المهارة الحالية': 'Continue the conversation with the current skill',
+  'تعارض مع خطة سابقة غير مكتملة — يلزم قرارك': 'Conflict with an unfinished previous plan — your decision is required',
+
   'كل المراحل مكتملة': 'All stages are complete',
   'فتح المشروع': 'Open project',
   'متابعة': 'Continue',
@@ -598,6 +606,8 @@ const DICT = {
 };
 
 const RULES = [
+  [/^فشل آخر تشغيل \\((.+)\\) — يمكن إعادة المحاولة$/, 'The last run failed ($1) — you can retry'],
+  [/^(\\d+) مخرجات لاحقة قد تكون قديمة بعد تغيير في مرحلة سابقة$/, '$1 later outputs may be stale after a change in an earlier stage'],
   [/^المورد (.+) غير موجود$/, 'Resource $1 not found'],
   [/^الحقل (.+) مطلوب$/, 'Field $1 is required'],
   [/^الحقل (.+) من نوع غير صالح$/, 'Field $1 has an invalid type'],
