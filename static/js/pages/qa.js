@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, badge, fmtDate, fmtNum, mdBox, toast, randomId, errMsg } from '../dom.js';
+import { h, badge, fmtDate, fmtNum, mdBox, toast, randomId, errMsg, rawText } from '../dom.js';
 import { STAGES, CLASSIFICATION, QUESTION_STATUS, stageName } from '../labels.js';
 import { projectLayout } from './project.js';
 
@@ -23,8 +23,8 @@ export async function qaPage(ctx) {
     if (!q.value.trim()) { results.replaceChildren(); return; }
     try {
       const r = (await api('GET', `/api/projects/${pid}/context?q=${encodeURIComponent(q.value.trim())}`)).results;
-      results.replaceChildren(r.length ? h('ul', { class: 'list-clean' }, r.map((x) => h('li', null, h('strong', null, x.title), ' ', badge(x.item_kind), ' ', badge(x.approval_state === 'none' ? 'بلا اعتماد' : x.approval_state, x.approval_state === 'approved' ? 'ok' : ''),
-        h('div', { class: 'small muted', dir: 'auto' }, x.snippet)))) : h('p', { class: 'muted' }, 'لا نتائج.'));
+      results.replaceChildren(r.length ? h('ul', { class: 'list-clean' }, r.map((x) => h('li', null, h('strong', null, rawText(x.title)), ' ', badge(x.item_kind), ' ', badge(x.approval_state === 'none' ? 'بلا اعتماد' : x.approval_state, x.approval_state === 'approved' ? 'ok' : ''),
+        h('div', { class: 'small muted', dir: 'auto' }, rawText(x.snippet))))) : h('p', { class: 'muted' }, 'لا نتائج.'));
     } catch (e) { toast(errMsg(e), 'bad'); }
   }
 
@@ -66,7 +66,7 @@ export async function qaPage(ctx) {
           a.version === qn.answers[0].version ? h('select', { 'aria-label': 'تغيير التصنيف', onChange: async (e) => {
             try { await api('POST', `/api/projects/${pid}/answers/${a.id}/classification`, { classification: e.target.value }); toast('حُدّث التصنيف', 'ok'); await load(); } catch (er) { toast(errMsg(er), 'bad'); }
           } }, Object.entries(CLASSIFICATION).map(([v, [l]]) => h('option', { value: v, selected: v === a.classification }, l))) : null),
-        h('div', { dir: 'auto' }, a.answer_text)))))
+        h('div', { dir: 'auto' }, rawText(a.answer_text))))))
         : h('p', { class: 'muted small' }, 'لا إجابة بعد.'),
       qn.answers.length ? answerEditor(qn) : null);
   }
