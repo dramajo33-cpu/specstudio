@@ -136,8 +136,8 @@ function renderItems(nodes) {
   for (const n of nodes) {
     const task = n.text.match(/^\[( |x|X)\]\s+(.*)$/);
     const li = h('li', { dir: 'auto', class: task ? 'task' : null });
-    if (task) li.append(h('input', { type: 'checkbox', disabled: true, checked: task[1] !== ' ', 'aria-label': task[2].slice(0, 80) }), ' ', ...inline(task[2]));
-    else li.append(...inline(n.text));
+    if (task) append(li, [h('input', { type: 'checkbox', disabled: true, checked: task[1] !== ' ', 'aria-label': task[2].slice(0, 80) }), ' ', ...inline(task[2])]);
+    else append(li, inline(n.text));
     if (n.children.length) li.append(renderItems(n.children));
     list.append(li);
   }
