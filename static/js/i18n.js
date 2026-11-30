@@ -511,6 +511,13 @@ const DICT = {
   'تأكيد المالك': 'Owner confirmation',
   'الوثيقة': 'Document',
   'معرّفا الإصدارين مطلوبان': 'Both version IDs are required',
+  'قائمة الإصدارات غير صالحة': 'Invalid version list',
+  'المورد': 'Resource',
+  'الإجابة': 'Answer',
+  'الاعتماد يتطلب موافقة صريحة': 'Approval requires explicit consent',
+  'هذه المرحلة ليست المرحلة النشطة حاليًا': 'This stage is not currently active',
+  'هناك تشغيل للمهارة قيد التنفيذ بالفعل': 'A skill run is already in progress',
+  'يوجد تعارض مع خطة سابقة غير مكتملة؛ يلزم قرارك أولًا': 'There is a conflict with an unfinished previous plan; your decision is required first',
   'لم يُرسل ملف': 'No file was uploaded',
   'طلب من أصل غير مسموح': 'Request from an untrusted origin',
   'حجم الطلب أكبر من الحد المسموح': 'Request size exceeds the allowed limit',
@@ -589,6 +596,7 @@ const DICT = {
   'لا شيء': 'Nothing',
   
 const RULES = [
+  [/^المورد (.+) غير موجود$/, 'Resource $1 not found'],
   [/^الحقل (.+) مطلوب$/, 'Field $1 is required'],
   [/^الحقل (.+) من نوع غير صالح$/, 'Field $1 has an invalid type'],
   [/^(.+) غير موجود$/, '$1 not found'],
