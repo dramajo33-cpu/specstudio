@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, badge, fmtDate, fmtNum, toast, confirmDialog, errMsg } from '../dom.js';
+import { h, badge, fmtDate, fmtNum, toast, confirmDialog, errMsg, rawText } from '../dom.js';
 import { DECISION_STATUS, stageName } from '../labels.js';
 import { projectLayout } from './project.js';
 
@@ -51,11 +51,11 @@ export async function decisionsPage(ctx) {
       groups.size ? [...groups.entries()].map(([key, vs]) => {
         const latest = vs[0];
         return h('article', { class: 'card flat stack', 'aria-labelledby': `d-${key}` },
-          h('div', { class: 'row between wrap' }, h('h3', { id: `d-${key}` }, latest.title), h('span', { class: 'mono small muted' }, key)),
+          h('div', { class: 'row between wrap' }, h('h3', { id: `d-${key}` }, rawText(latest.title)), h('span', { class: 'mono small muted' }, key)),
           h('ol', { class: 'list-clean', reversed: true }, vs.map((d) => h('li', null,
             h('div', { class: 'row wrap small' }, badge(`الإصدار ${fmtNum(d.version)}`), badge(DECISION_STATUS[d.status]?.[0] || d.status, DECISION_STATUS[d.status]?.[1] || ''), d.stage_key ? badge(stageName(d.stage_key)) : null,
               h('span', { class: 'muted' }, `${fmtDate(d.created_at)} · ${d.created_by === 'user' ? 'أنت' : 'المساعد'}`)),
-            h('div', { dir: 'auto' }, d.description), d.rationale ? h('div', { class: 'small muted', dir: 'auto' }, `السبب: ${d.rationale}`) : null,
+            h('div', { dir: 'auto' }, rawText(d.description)), d.rationale ? h('div', { class: 'small muted', dir: 'auto' }, `السبب: ${d.rationale}`) : null,
             d.modification_reason ? h('div', { class: 'small', dir: 'auto' }, `سبب التعديل: ${d.modification_reason}`) : null,
             d.status === 'proposed' ? h('div', { class: 'row' }, h('button', { class: 'btn sm primary', type: 'button', onClick: () => act(d.id, 'approve') }, 'اعتماد'), h('button', { class: 'btn sm', type: 'button', onClick: () => act(d.id, 'reject') }, 'رفض')) : null))),
           latest.status === 'approved' ? modifyForm(latest) : null);
