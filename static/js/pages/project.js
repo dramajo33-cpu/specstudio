@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { h, badge, fmtDate, fmtNum, errorCard, errMsg, toast } from '../dom.js';
 import { STAGES, STAGE_STATUS, OUTPUT_STATUS, EVENT_LABELS, stageName } from '../labels.js';
+import { getLanguage } from '../i18n.js';
 
 /** هيكل صفحات المشروع: العنوان + التقدم الفعلي + التبويبات. يرجع {body, summary} أو null عند الخطأ. */
 export async function projectLayout(ctx, active) {
@@ -12,7 +13,7 @@ export async function projectLayout(ctx, active) {
   }
   if (!ctx.alive()) return null;
   const tab = (href, label, key, extra) => h('a', { href, 'aria-current': active === key ? 'page' : null }, extra || null, label);
-  const stageTabs = s.stages.map((st) => tab(`#/p/${pid}/stage/${st.key}`, `${st.ordinal}. ${st.title_ar}`, st.key, h('span', { class: `dot ${st.status}`, title: STAGE_STATUS[st.status]?.[0] })));
+  const stageTabs = s.stages.map((st) => tab(`#/p/${pid}/stage/${st.key}`, `${st.ordinal}. ${stageName(st.key)}`, st.key, h('span', { class: `dot ${st.status}`, title: STAGE_STATUS[st.status]?.[0] })));
   ctx.root.replaceChildren(
     h('div', { class: 'proj-head' },
       h('div', { class: 'crumbs' }, h('a', { href: '#/' }, 'المشاريع'), ' / ', s.project.name),
@@ -53,7 +54,7 @@ export async function dashboardPage(ctx) {
     const meta = STAGES.find((m) => m.key === x.key);
     return h('article', { class: `card flat stage-card ${x.status}` },
       h('div', { class: 'row between' }, h('span', { class: 'num' }, fmtNum(x.ordinal)), badge(stl, tone)),
-      h('h2', null, x.title_ar), h('p', { class: 'small muted grow' }, `${x.title} — ${meta.blurb}`),
+      h('h2', null, stageName(x.key)), h('p', { class: 'small muted grow' }, `${stageName(x.key)} — ${getLanguage() === 'en' ? meta.blurb_en : meta.blurb}`),
       h('progress', { max: 100, value: x.progress, 'aria-label': `تقدم ${x.title_ar}` }),
       h('div', { class: 'row between small' }, h('span', null, 'المخرجات'), badge(outl, outTone)),
       h('p', { class: 'small muted mono' }, `${x.skill_id}@${x.skill_version}`),
