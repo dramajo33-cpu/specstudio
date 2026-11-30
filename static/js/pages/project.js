@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, badge, fmtDate, fmtNum, errorCard, errMsg, toast } from '../dom.js';
+import { h, badge, fmtDate, fmtNum, errorCard, errMsg, toast, rawText } from '../dom.js';
 import { STAGES, STAGE_STATUS, OUTPUT_STATUS, EVENT_LABELS, stageName } from '../labels.js';
 import { getLanguage } from '../i18n.js';
 
@@ -16,8 +16,8 @@ export async function projectLayout(ctx, active) {
   const stageTabs = s.stages.map((st) => tab(`#/p/${pid}/stage/${st.key}`, `${st.ordinal}. ${stageName(st.key)}`, st.key, h('span', { class: `dot ${st.status}`, title: STAGE_STATUS[st.status]?.[0] })));
   ctx.root.replaceChildren(
     h('div', { class: 'proj-head' },
-      h('div', { class: 'crumbs' }, h('a', { href: '#/' }, 'المشاريع'), ' / ', s.project.name),
-      h('div', { class: 'row between wrap' }, h('h1', null, s.project.name),
+      h('div', { class: 'crumbs' }, h('a', { href: '#/' }, 'المشاريع'), ' / ', rawText(s.project.name)),
+      h('div', { class: 'row between wrap' }, h('h1', null, rawText(s.project.name)),
         h('div', { class: 'overall' }, h('div', { class: 'row between small' }, h('span', { class: 'muted' }, 'التقدم الفعلي'), h('span', { class: 'pct' }, `${fmtNum(s.progress, 1)}٪`)),
           h('progress', { max: 100, value: s.progress, 'aria-label': 'تقدم المشروع' })))),
     h('nav', { class: 'tabs', 'aria-label': 'أقسام المشروع' },
@@ -64,7 +64,7 @@ export async function dashboardPage(ctx) {
 
   const c = s.counts;
   body.replaceChildren(
-    h('div', { class: 'card accent' }, h('h2', null, 'الفكرة الأولية'), h('p', { dir: 'auto' }, s.project.initial_idea)),
+    h('div', { class: 'card accent' }, h('h2', null, 'الفكرة الأولية'), h('p', { dir: 'auto' }, rawText(s.project.initial_idea))),
     s.stale && s.stale.length ? h('div', { class: 'card tone-warn', role: 'status' },
       h('h2', null, 'مخرجات قد تكون قديمة'), h('p', null, 'تغيّرت معلومة في مرحلة سابقة بعد توليد هذه المخرجات. لا يُعاد تنفيذ أي مرحلة تلقائيًا؛ راجعها بنفسك.'),
       h('ul', { class: 'list-clean' }, s.stale.map((x) => h('li', null, h('a', { href: `#/p/${pid}/docs/${x.document_id}` }, x.title), ` (${stageName(x.stage_key)} · v${x.version}) — `,
@@ -74,13 +74,13 @@ export async function dashboardPage(ctx) {
       h('section', { class: 'card flat' }, h('h2', null, 'حالة المشروع (Project State)'),
         h('dl', { class: 'kv' },
           h('dt', null, 'المرحلة الحالية'), h('dd', null, st.stage_status === 'completed' && !st.active_skill ? 'اكتمل المشروع' : `${stageName(s.stages.find((x) => x.status === 'active')?.key)} (${st.active_skill || '—'})`),
-          h('dt', null, 'الخطوة التالية'), h('dd', null, st.next_step),
+          h('dt', null, 'الخطوة التالية'), h('dd', null, rawText(st.next_step)),
           h('dt', null, 'آخر عملية'), h('dd', null, EVENT_LABELS[st.last_operation] || st.last_operation || '—'),
           h('dt', null, 'أسئلة معلّقة'), h('dd', null, fmtNum((st.pending_question_ids || []).length)),
           h('dt', null, 'مخرجات معتمدة'), h('dd', null, fmtNum((st.approved_artifacts || []).length)),
           h('dt', null, 'آخر تحديث'), h('dd', null, fmtDate(st.updated_at))),
-        st.blockers && st.blockers.length ? h('div', { class: 'stack' }, h('h3', null, 'العوائق'), h('ul', null, st.blockers.map((b) => h('li', null, b)))) : null,
-        st.missing_info && st.missing_info.length ? h('div', { class: 'stack' }, h('h3', null, 'معلومات ناقصة / أسئلة مفتوحة'), h('ul', null, st.missing_info.map((b) => h('li', { dir: 'auto' }, b)))) : null,
+        st.blockers && st.blockers.length ? h('div', { class: 'stack' }, h('h3', null, 'العوائق'), h('ul', null, st.blockers.map((b) => h('li', null, rawText(b))))) : null,
+        st.missing_info && st.missing_info.length ? h('div', { class: 'stack' }, h('h3', null, 'معلومات ناقصة / أسئلة مفتوحة'), h('ul', null, st.missing_info.map((b) => h('li', { dir: 'auto' }, rawText(b))))) : null,
         h('p', null, rebuildBtn)),
       h('section', { class: 'card flat' }, h('h2', null, 'ما في ذاكرة المشروع'),
         h('ul', { class: 'list-clean' },
