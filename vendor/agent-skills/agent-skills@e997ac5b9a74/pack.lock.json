@@ -1,0 +1,259 @@
+{
+  "homepage": "https://skills.addy.ie",
+  "importPolicy": {
+    "originalFilesModified": false,
+    "scriptsAreExecutable": false,
+    "scriptsAutoExecuted": false
+  },
+  "importedAt": "2026-11-28T17:13:02Z",
+  "license": "MIT",
+  "licenseFile": "LICENSE",
+  "licenseSha256": "6f202f8bd568cd730dbb2b0d1f8e243bc74c2fa1f64dbce9b2c7ea08bd5c9fd7",
+  "lockSchema": 1,
+  "packVersion": "0.6.18+e997ac5b9a74",
+  "referenceOnly": [
+    {
+      "executable": false,
+      "gitBlobSha": "fb384b09832e930f6de27dafcb91f5963d24b53b",
+      "path": "evals/cases/idea-refine.json",
+      "role": "reference-only",
+      "sha256": "559741e57427aca454ce9546df49771c1929208f5b3a89974ddc76ed0a15a224",
+      "size": 1269
+    },
+    {
+      "executable": false,
+      "gitBlobSha": "568fa8954b5a127f95a01a4f27a359113e3d6487",
+      "path": "evals/cases/interview-me.json",
+      "role": "reference-only",
+      "sha256": "5fcd623b845d367ac360776008cee6d6bebec60bb2f16c175e5410424794886d",
+      "size": 1197
+    },
+    {
+      "executable": false,
+      "gitBlobSha": "489690c0e4d4cbb417bab1643a3a1e985a10ee03",
+      "path": "evals/cases/planning-and-task-breakdown.json",
+      "role": "reference-only",
+      "sha256": "2c0e95c8c2e1f1a9a6f062511c9fb615188ccd338b43225ce50dbdf11fa06b02",
+      "size": 1276
+    },
+    {
+      "executable": false,
+      "gitBlobSha": "07887cc4846581357213335a5843d3b7026da992",
+      "path": "evals/cases/spec-driven-development.json",
+      "role": "reference-only",
+      "sha256": "c285bb0b630be1d71b6e9bcae77ca27da87d3314e4499b885ee2878cab1a9900",
+      "size": 2964
+    },
+    {
+      "executable": false,
+      "gitBlobSha": "a3b58d91433db689f16da445b31e97dca8276ad3",
+      "path": "evals/fixtures/planning-and-task-breakdown/notifications-spec.md",
+      "role": "reference-only",
+      "sha256": "9705170691d53703e42a0494ead60b09c4d7aa0bd48444426ad8fe8ace6f87f4",
+      "size": 854
+    },
+    {
+      "executable": false,
+      "gitBlobSha": "c8ecafe9918f2b7249337acc646e3ae3a5d97a21",
+      "path": "evals/fixtures/spec-driven-development-decomposition/portal-brief.md",
+      "role": "reference-only",
+      "sha256": "8c4a441acbd9c1826d2a67f8413e5bff4c57c29c525a0ae6cddf25b596e95de9",
+      "size": 1067
+    },
+    {
+      "executable": false,
+      "gitBlobSha": "cb5f40be20377cc6b32415e692c1a377a970a433",
+      "path": "evals/fixtures/spec-driven-development/billing-brief.md",
+      "role": "reference-only",
+      "sha256": "097d44d7ea2cfe9d93257b2d9052e89b5c993c1775d3d2232ae43445a218740f",
+      "size": 689
+    }
+  ],
+  "skills": {
+    "idea-refine": {
+      "checksum": "67a2dcae113d4b8806cdf8401b78d62932a7257d58c53fb0f47cb359e92716f3",
+      "dependencies": [
+        "examples.md",
+        "frameworks.md",
+        "refinement-criteria.md",
+        "scripts/idea-refine.sh"
+      ],
+      "description": "Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. Use when an idea is still vague, when you need to stress-test assumptions before committing to a plan, or when you want to expand options before converging on one. Triggers on \"ideate\", \"refine this idea\", or \"stress-test my plan\".",
+      "entrypoint": "SKILL.md",
+      "externalSkillMentions": [],
+      "files": [
+        {
+          "executable": false,
+          "gitBlobSha": "e2a2be0bead74b2916979bfddde38eff24a67ba6",
+          "path": "SKILL.md",
+          "role": "entrypoint",
+          "sha256": "c226c1cd369bef2671073f5fd1f4108731691f725ef28f8c8c01d247c214d0c3",
+          "size": 9404
+        },
+        {
+          "executable": false,
+          "gitBlobSha": "a797d22c69cb248d718713633f42d4ee7a4d01d7",
+          "path": "examples.md",
+          "role": "resource",
+          "sha256": "563204bfbf2f80a444151695205af4cb759e722b3d1e5460e08f278a69c89ba1",
+          "size": 20284
+        },
+        {
+          "executable": false,
+          "gitBlobSha": "0e7fc8fe203bd6aabfba0f79cb6fa98c76d92e28",
+          "path": "frameworks.md",
+          "role": "resource",
+          "sha256": "161ebc18fdf2d996bc62a87a2d747cf1bf53548354f8925de25c732c27f00309",
+          "size": 5404
+        },
+        {
+          "executable": false,
+          "gitBlobSha": "53e79c725b7aa0a4a39389056bd71b1689aa8740",
+          "path": "refinement-criteria.md",
+          "role": "resource",
+          "sha256": "1ca2973a4d01b5cb37ab7ddb2eff77fa4e792634a33d0ce44961c068fc88d51a",
+          "size": 5738
+        },
+        {
+          "executable": false,
+          "gitBlobSha": "a53cb5a9dc00252003a04d485132d58a5260e9b6",
+          "path": "scripts/idea-refine.sh",
+          "role": "script",
+          "sha256": "f02a52408a4218047c032d221483abfbb48d11f090bb4915965c7419bf2e0e47",
+          "size": 342
+        }
+      ],
+      "inPackSkillMentions": [
+        "interview-me",
+        "spec-driven-development"
+      ],
+      "projectConventionMentions": [
+        "docs/ideas/[idea-name].md"
+      ],
+      "skillId": "idea-refine",
+      "sourcePath": "skills/idea-refine",
+      "version": "0.6.18+e997ac5b9a74"
+    },
+    "interview-me": {
+      "checksum": "c9b79d3ba8b5264092b497c9aae7495b17189161e61ab5c63c2ba462aef2a64c",
+      "dependencies": [],
+      "description": "Extracts what the user actually wants instead of what they think they should want. Achieves this through one-question-at-a-time interview until ~95% confidence about the underlying intent. Use when an ask is underspecified (\"build me X\" without \"for whom\" or \"why now\"), when the user explicitly invokes (\"interview me\", \"grill me\", \"are we sure?\", \"stress-test my thinking\"), or when you catch yourself silently filling in ambiguous requirements before any plan, spec, or code exists.",
+      "entrypoint": "SKILL.md",
+      "externalSkillMentions": [
+        "doubt-driven-development",
+        "source-driven-development"
+      ],
+      "files": [
+        {
+          "executable": false,
+          "gitBlobSha": "200f9186ffa234708aa5deec1946c6dfcb7a7335",
+          "path": "SKILL.md",
+          "role": "entrypoint",
+          "sha256": "ace4b675999bb504593d572e0f73f3d7e803ad6fddf318445598c82c11939db2",
+          "size": 15080
+        }
+      ],
+      "inPackSkillMentions": [
+        "idea-refine",
+        "planning-and-task-breakdown",
+        "spec-driven-development"
+      ],
+      "projectConventionMentions": [
+        "docs/intent/[topic].md"
+      ],
+      "skillId": "interview-me",
+      "sourcePath": "skills/interview-me",
+      "version": "0.6.18+e997ac5b9a74"
+    },
+    "planning-and-task-breakdown": {
+      "checksum": "2733795f50d880ed9cee2c8ec12edd29eb5915c78d740b2c44b122886bc01cf0",
+      "dependencies": [
+        "references/shared/definition-of-done.md"
+      ],
+      "description": "Breaks work into ordered tasks. Use when you have a spec or clear requirements and need to break work into implementable tasks. Use when a task feels too large to start, when you need to estimate scope, or when parallel work is possible.",
+      "entrypoint": "SKILL.md",
+      "externalSkillMentions": [
+        "code-review-and-quality",
+        "code-simplification",
+        "documentation-and-adrs",
+        "incremental-implementation",
+        "observability-and-instrumentation",
+        "security-and-hardening",
+        "shipping-and-launch"
+      ],
+      "files": [
+        {
+          "executable": false,
+          "gitBlobSha": "a30ecd63ffb7009dc9b4187918fc8838c5697354",
+          "path": "SKILL.md",
+          "role": "entrypoint",
+          "sha256": "79a81f25f4e32ad94fb654e6fa85f63cc69455f1ff2edc8704647d4e0d6c23e1",
+          "size": 10678
+        },
+        {
+          "executable": false,
+          "gitBlobSha": "35e39f9e15f6dd0ff4725a6e5cbce7f2aa69064a",
+          "path": "references/shared/definition-of-done.md",
+          "role": "reference",
+          "sha256": "d1c75d2ae65d2c7a9cd01f93fa8de63e00e75f2fe5d08be224d576157054dcee",
+          "size": 3798
+        }
+      ],
+      "inPackSkillMentions": [],
+      "projectConventionMentions": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "SPEC-<change>.md",
+        "SPEC.md",
+        "tasks/plan.md",
+        "tasks/todo.md"
+      ],
+      "skillId": "planning-and-task-breakdown",
+      "sourcePath": "skills/planning-and-task-breakdown",
+      "version": "0.6.18+e997ac5b9a74"
+    },
+    "spec-driven-development": {
+      "checksum": "c49ba560f853c230bee7bdec48178ca5101a1c2d31efcab08b78e92161002e80",
+      "dependencies": [],
+      "description": "Creates specs before coding. Use when starting a new project, feature, or significant change and no specification exists yet. Use when drafting a PRD or requirements document with objectives and scope, or when requirements are unclear, ambiguous, or only exist as a vague idea. Use when a single requirement spans several independently testable capabilities and needs decomposing into a capability map of modules before specifying. Use when evolving a shipped spec — scoping a V1, deferring ideas to a V2 backlog, or writing a follow-up spec for a change to an existing feature.",
+      "entrypoint": "SKILL.md",
+      "externalSkillMentions": [
+        "api-and-interface-design",
+        "context-engineering",
+        "incremental-implementation",
+        "test-driven-development"
+      ],
+      "files": [
+        {
+          "executable": false,
+          "gitBlobSha": "b96b9f757adcff8c71ab9da3bce638791763a8fa",
+          "path": "SKILL.md",
+          "role": "entrypoint",
+          "sha256": "516eaa5fbe8b1dd2e3a675f0a4361443d3828c41aec04750ae4b3143bb4f82ed",
+          "size": 17003
+        }
+      ],
+      "inPackSkillMentions": [
+        "planning-and-task-breakdown"
+      ],
+      "projectConventionMentions": [
+        "SPEC-<change>.md",
+        "SPEC-postgres-migration.md",
+        "SPEC.md",
+        "spec/SPEC-billing.md",
+        "spec/SPEC-identity.md",
+        "spec/capability-map.md",
+        "tasks/plan.md",
+        "tasks/todo.md"
+      ],
+      "skillId": "spec-driven-development",
+      "sourcePath": "skills/spec-driven-development",
+      "version": "0.6.18+e997ac5b9a74"
+    }
+  },
+  "sourceCommit": "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74",
+  "sourceCommitDate": "2026-11-23T23:11:15-08:00",
+  "sourceCommitSubject": "chore(release): bump plugin manifests to 0.6.18",
+  "sourceRepository": "https://github.com/addyosmani/agent-skills",
+  "upstreamPluginVersion": "0.6.18"
+}
