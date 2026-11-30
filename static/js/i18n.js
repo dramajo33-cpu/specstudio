@@ -669,6 +669,21 @@ const RULES = [
   [/^(.+) بايت$/, '$1 bytes'],
   [/^(.+) من (.+)$/, '$1 of $2'],
   [/^تقدم (.+)$/, 'Progress: $1'],
+  [/^اكتملت (.+) واعتمدت مخرجاتها$/, 'Completed $1 and its outputs were approved'],
+  [/^المرحلة التالية: (.+)\\. (.+)$/, 'Next stage: $1. $2'],
+  [/^المحادثة كاملة · (.+) رسالة$/, 'Full conversation · $1 messages'],
+  [/^الإصدار v(.+)$/, 'Version v$1'],
+  [/^ \\(ثقة (.+)٪\\)$/, ' (confidence $1%)'],
+  [/^المهارة تعمل الآن \\((.+)\\)…$/, 'Skill is running now ($1)…'],
+  [/^محاولات تصحيح تلقائي: (.+)$/, 'Automatic repair attempts: $1'],
+  [/^سبب عدم اليقين: (.+)$/, 'Reason for uncertainty: $1'],
+  [/^تحليل الإجابة: (.+)$/, 'Answer analysis: $1'],
+  [/^ \\s*السبب: (.+)$/, ' Reason: $1'],
+  [/^(.+)\\s+— لم يؤكد الخادم الحفظ، أعد المحاولة بأمان\\.$/, '$1 — the server did not confirm the save; retry safely.'],
+  [/^(.+): استُخدم الإصدار (.+) والأحدث (.+)$/, '$1: version $2 was used; latest version is $3'],
+  [/^سيُعتمد الإصدار (.+) ويُصبح السابق «مستبدَلًا»\\.$/, 'Version $1 will be approved and the previous one will become “Superseded”.'],
+  [/^لم يُحفظ المفتاح الجديد \\((.+)\\)\\. بقي الإعداد السابق كما هو\\.$/, 'The new key was not saved ($1). The previous setting remains unchanged.'],
+  [/^استُعيد المشروع «(.+)»\\.?$/, 'Project "$1" was restored.'],
 ];
 
 let language = 'ar';
