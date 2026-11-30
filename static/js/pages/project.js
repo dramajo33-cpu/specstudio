@@ -55,7 +55,7 @@ export async function dashboardPage(ctx) {
     return h('article', { class: `card flat stage-card ${x.status}` },
       h('div', { class: 'row between' }, h('span', { class: 'num' }, fmtNum(x.ordinal)), badge(stl, tone)),
       h('h2', null, stageName(x.key)), h('p', { class: 'small muted grow' }, `${stageName(x.key)} — ${getLanguage() === 'en' ? meta.blurb_en : meta.blurb}`),
-      h('progress', { max: 100, value: x.progress, 'aria-label': `تقدم ${x.title_ar}` }),
+      h('progress', { max: 100, value: x.progress, 'aria-label': `تقدم ${stageName(x.key)}` }),
       h('div', { class: 'row between small' }, h('span', null, 'المخرجات'), badge(outl, outTone)),
       h('p', { class: 'small muted mono' }, `${x.skill_id}@${x.skill_version}`),
       x.completion_blockers && x.completion_blockers.length ? h('ul', { class: 'small list-clean' }, x.completion_blockers.map((b) => h('li', null, b))) : null,
