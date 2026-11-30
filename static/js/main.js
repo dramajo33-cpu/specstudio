@@ -2,6 +2,7 @@
 import { api, setCsrf } from './api.js';
 import { h, $, loadingBlock, errorCard, toast } from './dom.js';
 import { renderAuth } from './pages/auth.js';
+import { getLanguage, toggleLanguage, translate } from './i18n.js';
 
 const app = document.getElementById('app');
 let session = null;           // { user, csrf }
@@ -49,7 +50,8 @@ function buildShell() {
   const header = h('header', { class: 'app-header' }, h('div', { class: 'inner' },
     h('a', { class: 'brand', href: '#/' }, h('span', { class: 'mark', 'aria-hidden': 'true' }, 'S'), 'استوديو المواصفات'),
     nav,
-    h('div', { class: 'userbox' }, h('span', null, session.user.display_name || session.user.username),
+    h('div', { class: 'userbox' }, h('button', { class: 'btn sm lang-switch', type: 'button', onClick: toggleLanguage, 'aria-label': 'تغيير اللغة' }, getLanguage() === 'ar' ? 'English' : 'العربية'),
+      h('span', null, session.user.display_name || session.user.username),
       h('button', { class: 'btn sm ghost', type: 'button', onClick: logout }, 'خروج'))));
   app.replaceChildren(header, main);
   return { main, nav };
@@ -100,7 +102,7 @@ async function render() {
     onCleanup: (f) => cleanups.push(f),
     reload: () => render(),
     navigate,
-    setTitle: (t) => { document.title = `${t} — استوديو المواصفات`; },
+    setTitle: (title) => { document.title = `${translate(title)} — ${translate('استوديو المواصفات')}`; },
   };
   ctx.setTitle('استوديو المواصفات');
   try {
@@ -114,6 +116,7 @@ async function render() {
   lastPath = path;
 }
 window.addEventListener('hashchange', render);
+window.addEventListener('ss:language-changed', () => boot());
 
 // ---------------------------------------------------------------- boot
 async function boot() {
