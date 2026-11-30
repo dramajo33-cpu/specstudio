@@ -1,5 +1,10 @@
-// أدوات DOM. لا يُستخدم innerHTML إطلاقًا: كل نص يدخل عبر text nodes (حماية من XSS)،
-// وهذا يتوافق مع CSP الصارمة التي يفرضها الخادم.
+// DOM helpers. Text is created as text nodes only; innerHTML is never used.
+import { translate, localeTag } from './i18n.js';
+
+
+const LOCALIZED_ATTRIBUTES = new Set(['placeholder', 'title', 'aria-label', 'aria-description', 'aria-roledescription', 'alt']);
+const RAW_TEXT = Symbol('raw-text');
+export const rawText = (value) => ({ [RAW_TEXT]: true, value: String(value ?? '') });
 
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -12,7 +17,7 @@ export function h(tag, props, ...kids) {
       else if (k === 'value') value = v;
       else if (k.length > 2 && k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
       else if (v === true) el.setAttribute(k, '');
-      else el.setAttribute(k, String(v));
+      else el.setAttribute(k, LOCALIZED_ATTRIBUTES.has(k) && typeof v === 'string' ? translate(v) : String(v));
     }
   }
   append(el, kids);
@@ -25,7 +30,8 @@ export function append(el, kids) {
     if (k == null || k === false || k === true) continue;
     if (Array.isArray(k)) append(el, k);
     else if (k instanceof Node) el.append(k);
-    else el.append(document.createTextNode(String(k)));
+    else if (k && k[RAW_TEXT]) el.append(document.createTextNode(k.value));
+    else el.append(document.createTextNode(translate(String(k))));
   }
   return el;
 }
@@ -38,7 +44,7 @@ export const loadingBlock = (text = 'جارٍ التحميل…') => h('div', { 
 export function fmtDate(iso) {
   if (!iso) return '—';
   try {
-    return new Date(iso).toLocaleString('ar-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
+    return new Date(iso).toLocaleString(localeTag(), { dateStyle: 'medium', timeStyle: 'short' });
   } catch { return String(iso); }
 }
 
@@ -85,7 +91,7 @@ export function viewDialog(title, content) {
   dlg.showModal();
 }
 
-export function errMsg(e) { return (e && e.message) || 'حدث خطأ غير متوقع'; }
+export function errMsg(e) { return translate((e && e.message) || 'حدث خطأ غير متوقع'); }
 
 export function errorCard(e, extra) {
   return h('div', { class: 'card tone-bad', role: 'alert' },
@@ -97,8 +103,8 @@ const TAG_AR = { Fact: 'حقيقة', Assumption: 'افتراض', Suggestion: 'ا
 const INLINE_SRC = /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*)|\[(Fact|Assumption|Suggestion|Decision|Open Question)\]|\[([^\]\n]+)\]\(([^)\s]+)\)|(\*[^*\s][^*\n]*?\*)/.source;
 
 function safeLink(label, url) {
-  if (/^(https?:\/\/|mailto:)/i.test(url)) return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, label);
-  return `${label} (${url})`;
+  if (/^(https?:\/\/|mailto:)/i.test(url)) return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, rawText(label));
+  return rawText(`${label} (${url})`);
 }
 
 function inline(text) {
@@ -114,7 +120,7 @@ function inline(text) {
     else if (m[6]) out.push(h('em', null, ...inline(m[6].slice(1, -1))));
     last = re.lastIndex;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) out.push(rawText(text.slice(last)));
   return out;
 }
 
@@ -169,7 +175,7 @@ export function md(src) {
       i++;
       while (i < lines.length && !lines[i].trim().startsWith(fence[1])) buf.push(lines[i++]);
       i++;
-      frag.append(h('pre', { dir: 'ltr' }, h('code', null, buf.join('\n'))));
+      frag.append(h('pre', { dir: 'ltr' }, h('code', null, rawText(buf.join('\n')))));
       continue;
     }
     const hd = line.match(/^\s*(#{1,6})\s+(.*?)\s*#*\s*$/);
@@ -210,7 +216,7 @@ export function diffView(text) {
   const box = h('div', { class: 'diff', role: 'region', 'aria-label': 'الفروق بين الإصدارين' });
   for (const l of text.split('\n')) {
     const cls = l.startsWith('+++') || l.startsWith('---') || l.startsWith('@@') ? 'hunk' : l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : '';
-    box.append(h('div', { class: cls }, l || ' '));
+    box.append(h('div', { class: cls }, rawText(l || ' ')));
   }
   return box;
 }
