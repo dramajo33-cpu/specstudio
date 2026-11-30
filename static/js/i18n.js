@@ -603,6 +603,21 @@ const DICT = {
   'تغيرت حالة المرحلة أثناء التشغيل؛ لم يُحفظ الناتج': 'The stage state changed during the run; the output was not saved',
   'لا يوجد': 'None',
   'لا شيء': 'Nothing',
+  'العربية': 'Arabic',
+  '، ': ', ',
+  'حدث خطأ من مزوّد الذكاء الاصطناعي': 'An AI provider error occurred',
+  'المزوّد النشط': 'Active provider',
+  'الصق مفتاح API': 'Paste API key',
+  'حذف مفتاح المزوّد؟': 'Remove provider key?',
+  'ستتوقف المراحل الأربع عن إرسال الطلبات عبر هذا المزوّد حتى تضيف مفتاحًا جديدًا. تبقى كل محادثاتك وإجاباتك محفوظة.': 'The four stages will stop sending requests through this provider until you add a new key. Your conversations and answers will remain saved.',
+  'إضافة مفتاح API': 'Add API key',
+  'مفتاح API': 'API key',
+  'يُرسل المفتاح مرة واحدة إلى الخادم عبر اتصال آمن، ويُختبر هناك، ثم يُحفظ مشفّرًا. لا يُعرض بعد الحفظ، ولا يدخل ملفات التصدير ولا السجلات، ولا يتصل المتصفح بالمزوّد مباشرة.': 'The key is sent once to the server over a secure connection, tested there, and then stored encrypted. It is never shown again or included in exports or logs, and the browser never connects directly to the provider.',
+  'يختبر SpecStudio المفتاح بطلب صغير إلى المزوّد قبل حفظه. عند فشل استبدال المفتاح يبقى المفتاح السابق فعّالًا.': 'SpecStudio tests the key with a small provider request before saving it. If replacing the key fails, the previous key remains active.',
+  'أدخل معرّف النموذج كما يحدده المزوّد.': 'Enter the model identifier as specified by the provider.',
+  'تقدم المشروع': 'Project progress',
+  'حُفظت رسالتك في الخادم': 'Your message was saved on the server'
+
 };
 
 const RULES = [

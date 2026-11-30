@@ -43,7 +43,7 @@ export const PROVIDER_STATUS = {
   invalid_api_key: { en: 'Invalid API Key', ar: 'المفتاح غير صالح أو مرفوض', tone: 'bad' },
   network_error: { en: 'Network Error', ar: 'تعذّر الوصول إلى الخدمة', tone: 'bad' },
   rate_limited: { en: 'Rate Limited', ar: 'تجاوز حدود الطلبات', tone: 'warn' },
-  provider_error: { en: 'Provider Error', ar: 'حدث خطأ من Eden AI', tone: 'bad' },
+  provider_error: { en: 'Provider Error', ar: 'حدث خطأ من مزوّد الذكاء الاصطناعي', tone: 'bad' },
 };
 export const EVENT_LABELS = {
   ProjectCreated: 'أُنشئ المشروع', StageCreated: 'أُنشئت مرحلة', StageActivated: 'فُعّلت مرحلة', StageApproved: 'اعتُمدت مرحلة',

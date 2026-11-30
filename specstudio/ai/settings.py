@@ -1,5 +1,8 @@
-"""Provider key management. The ONLY module that decrypts the API key. Nothing here returns it to a caller other than
-AIProviderAdapter, and nothing logs it."""
+"""Provider-neutral API-key storage and the only secret boundary for AI calls.
+
+The Skills Engine receives ChatResult/ProviderError only. Provider selection, key
+decryption, status recording and adapter resolution remain inside this module.
+"""
 from __future__ import annotations
 
 import re
@@ -9,10 +12,11 @@ from ..core.crypto import SecretBox, SecretStoreError
 from ..core.errors import ApiError, bad
 from ..core.util import now, sha256_hex
 from ..db.conn import tx
-from .provider import AIProvider, ChatRequest, ChatResult, ProviderError
+from .provider import ChatRequest, ChatResult, ProviderError
+from .registry import ProviderRegistry
 
-MODEL_RE = re.compile(r"^[A-Za-z0-9_.\-~/:]{1,100}$")
-PROVIDER = "edenai"
+MODEL_RE = re.compile(r"^[A-Za-z0-9_.\-~/:]{1,200}$")
+PROVIDER = "edenai"  # Backward-compatibility identifier for existing installations.
 
 
 def _hint(key: str) -> str:
@@ -20,140 +24,268 @@ def _hint(key: str) -> str:
 
 
 class ProviderSettings:
-    def __init__(self, box: SecretBox, provider: AIProvider, default_model: str):
-        self._box, self._provider, self.default_model = box, provider, default_model
+    def __init__(self, box: SecretBox, registry: ProviderRegistry, default_provider_id: str, default_model: str):
+        if not registry.contains(default_provider_id):
+            raise ValueError(f"Default AI provider '{default_provider_id}' is not registered.")
+        self._box = box
+        self._registry = registry
+        self.default_provider_id = default_provider_id
+        self.default_model = default_model
 
-    # ----------------------------------------------------------- read (safe view)
-    def view(self, conn: sqlite3.Connection, user_id: str) -> dict:
-        r = conn.execute("SELECT * FROM ai_provider_settings WHERE user_id=? AND provider=?", (user_id, PROVIDER)).fetchone()
-        if not r:
-            return {"provider": "Eden AI", "status": "not_configured", "model": self.default_model, "key_hint": None, "has_key": False,
-                    "last_test_at": None, "last_success_at": None, "last_attempt_at": None, "last_attempt_status": None, "ready": False}
-        d = dict(r)
-        return {"provider": "Eden AI", "status": d["status"], "model": d["model"], "key_hint": d["key_hint"], "has_key": d["ciphertext"] is not None,
-                "last_test_at": d["last_test_at"], "last_success_at": d["last_success_at"], "last_attempt_at": d["last_attempt_at"],
-                "last_attempt_status": d["last_attempt_status"], "last_error_code": d["last_error_code"],
-                "ready": self.is_ready(conn, user_id)}
+    def active_provider_id(self, conn: sqlite3.Connection, user_id: str) -> str:
+        row = conn.execute(
+            "SELECT active_provider_id FROM ai_provider_preferences WHERE user_id=?",
+            (user_id,),
+        ).fetchone()
+        provider_id = row["active_provider_id"] if row else self.default_provider_id
+        if not self._registry.contains(provider_id):
+            raise ApiError(503, "provider_unavailable", "المزوّد المحدد غير مثبّت في هذا الإصدار.")
+        return provider_id
 
-    def is_ready(self, conn, user_id) -> bool:
-        r = conn.execute("SELECT ciphertext,last_success_at,status FROM ai_provider_settings WHERE user_id=? AND provider=?", (user_id, PROVIDER)).fetchone()
-        return bool(r and r["ciphertext"] is not None and r["last_success_at"] and r["status"] != "invalid_api_key")
+    def _provider_id(self, conn, user_id: str, provider_id: str | None = None) -> str:
+        selected = (provider_id or self.active_provider_id(conn, user_id)).strip().lower()
+        if not selected or not self._registry.contains(selected):
+            raise bad("provider_unavailable", "مزوّد الذكاء الاصطناعي غير متاح في هذا الإصدار.")
+        return selected
 
-    def require_ready(self, conn, user_id) -> None:
-        if not self.is_ready(conn, user_id):
-            raise ApiError(409, "ai_not_ready", "لم يتم إعداد مفتاح Eden AI والتحقق من نجاح المصادقة بعد (صفحة إعدادات الذكاء الاصطناعي)")
+    def select_provider(self, conn: sqlite3.Connection, user_id: str, provider_id: str) -> dict:
+        provider_id = self._provider_id(conn, user_id, provider_id)
+        with tx(conn):
+            conn.execute(
+                "INSERT INTO ai_provider_preferences(user_id,active_provider_id,updated_at) VALUES (?,?,?) "
+                "ON CONFLICT(user_id) DO UPDATE SET active_provider_id=excluded.active_provider_id, updated_at=excluded.updated_at",
+                (user_id, provider_id, now()),
+            )
+        return self.view(conn, user_id, provider_id)
 
-    # ---------------------------------------------------------------- mutations
+    def providers_view(self, conn: sqlite3.Connection, user_id: str) -> list[dict]:
+        active = self.active_provider_id(conn, user_id)
+        output = []
+        for item in self._registry.list():
+            row = conn.execute(
+                "SELECT model,ciphertext,status,last_success_at FROM ai_provider_settings WHERE user_id=? AND provider=?",
+                (user_id, item["id"]),
+            ).fetchone()
+            has_key = bool(row and row["ciphertext"] is not None)
+            ready = bool(has_key and row["last_success_at"] and row["status"] != "invalid_api_key")
+            output.append({
+                "id": item["id"], "name": item["name"], "active": item["id"] == active,
+                "configured": has_key, "ready": ready,
+                "model": row["model"] if row else self._default_model_for(item["id"]),
+            })
+        return output
+
+    def view(self, conn: sqlite3.Connection, user_id: str, provider_id: str | None = None) -> dict:
+        provider_id = self._provider_id(conn, user_id, provider_id)
+        descriptor = self._registry.describe(provider_id)
+        row = conn.execute(
+            "SELECT * FROM ai_provider_settings WHERE user_id=? AND provider=?",
+            (user_id, provider_id),
+        ).fetchone()
+        if not row:
+            result = {
+                "provider": descriptor["name"], "provider_id": provider_id, "provider_name": descriptor["name"],
+                "status": "not_configured", "model": self._default_model_for(provider_id),
+                "key_hint": None, "has_key": False, "last_test_at": None, "last_success_at": None,
+                "last_attempt_at": None, "last_attempt_status": None, "last_error_code": None, "ready": False,
+            }
+        else:
+            data = dict(row)
+            result = {
+                "provider": descriptor["name"], "provider_id": provider_id, "provider_name": descriptor["name"],
+                "status": data["status"], "model": data["model"], "key_hint": data["key_hint"],
+                "has_key": data["ciphertext"] is not None, "last_test_at": data["last_test_at"],
+                "last_success_at": data["last_success_at"], "last_attempt_at": data["last_attempt_at"],
+                "last_attempt_status": data["last_attempt_status"], "last_error_code": data["last_error_code"],
+                "ready": self.is_ready(conn, user_id, provider_id),
+            }
+        result["active_provider"] = self.active_provider_id(conn, user_id)
+        result["providers"] = self.providers_view(conn, user_id)
+        return result
+
+    def is_ready(self, conn: sqlite3.Connection, user_id: str, provider_id: str | None = None) -> bool:
+        provider_id = self._provider_id(conn, user_id, provider_id)
+        row = conn.execute(
+            "SELECT ciphertext,last_success_at,status FROM ai_provider_settings WHERE user_id=? AND provider=?",
+            (user_id, provider_id),
+        ).fetchone()
+        return bool(row and row["ciphertext"] is not None and row["last_success_at"] and row["status"] != "invalid_api_key")
+
+    def require_ready(self, conn: sqlite3.Connection, user_id: str) -> None:
+        provider_id = self.active_provider_id(conn, user_id)
+        if not self.is_ready(conn, user_id, provider_id):
+            name = self._registry.describe(provider_id)["name"]
+            raise ApiError(409, "ai_not_ready", f"لم يتم إعداد مفتاح {name} والتحقق من نجاح الاتصال بعد.")
+
+    def _default_model_for(self, provider_id: str) -> str:
+        return self.default_model if provider_id == self.default_provider_id else ""
+
     def _validate_key(self, key: str) -> str:
         key = (key or "").strip()
         if not 8 <= len(key) <= 2048 or re.search(r"\s", key) or not key.isprintable():
             raise bad("key_format", "صيغة المفتاح غير صالحة")
         return key
 
-    def _validate_model(self, model: str | None) -> str:
-        model = (model or self.default_model).strip()
-        if not MODEL_RE.match(model):
-            raise bad("model_invalid", "اسم النموذج غير صالح (مثال: openai/gpt-latest)")
+    def _validate_model(self, model: str | None, provider_id: str) -> str:
+        model = (model or self._default_model_for(provider_id)).strip()
+        if not model:
+            raise bad("model_required", "اسم النموذج مطلوب لهذا المزوّد.")
+        if not MODEL_RE.fullmatch(model):
+            raise bad("model_invalid", "اسم النموذج غير صالح.")
         return model
 
-    def _try(self, key: str, model: str) -> tuple[str, str | None]:
+    def _try(self, provider_id: str, key: str, model: str) -> tuple[str, str | None]:
+        provider = self._registry.get(provider_id)
         try:
-            self._provider.test(key, model)
+            provider.test(key, model)
             return "connected", None
-        except ProviderError as e:
-            return e.code, (e.detail if e.code == "provider_error" and e.detail in ("insufficient_credits",) else e.code)
+        except ProviderError as exc:
+            detail = exc.detail if exc.code == "provider_error" and exc.detail == "insufficient_credits" else exc.code
+            return exc.code, detail
 
-    def save_key(self, conn, user_id: str, api_key: str, model: str | None) -> dict:
-        """Validate with the provider FIRST. The key is stored (encrypted) only after authentication succeeds."""
+    def save_key(self, conn: sqlite3.Connection, user_id: str, api_key: str, model: str | None,
+                 provider_id: str | None = None) -> dict:
+        """Test the new key first. Persist it encrypted only after provider authentication succeeds."""
+        provider_id = self._provider_id(conn, user_id, provider_id)
         key = self._validate_key(api_key)
-        model = self._validate_model(model)
-        status, err = self._try(key, model)          # network call happens outside any DB transaction
-        ts = now()
+        model = self._validate_model(model, provider_id)
+        status, error_code = self._try(provider_id, key, model)
+        timestamp = now()
         if status != "connected":
             with tx(conn):
-                self._ensure_row(conn, user_id, model)
-                conn.execute("UPDATE ai_provider_settings SET last_attempt_at=?, last_attempt_status=?, last_attempt_error_code=?, updated_at=? WHERE user_id=? AND provider=?",
-                             (ts, status, err, ts, user_id, PROVIDER))
-            return {**self.view(conn, user_id), "saved": False, "test_result": status}
-        ct, nonce = self._box.encrypt(key, aad=f"{user_id}|{PROVIDER}")
+                self._ensure_row(conn, user_id, provider_id, model)
+                conn.execute(
+                    "UPDATE ai_provider_settings SET last_attempt_at=?,last_attempt_status=?,last_attempt_error_code=?,updated_at=? "
+                    "WHERE user_id=? AND provider=?",
+                    (timestamp, status, error_code, timestamp, user_id, provider_id),
+                )
+            return {**self.view(conn, user_id, provider_id), "saved": False, "test_result": status}
+
+        ciphertext, nonce = self._box.encrypt(key, aad=f"{user_id}|{provider_id}")
         with tx(conn):
-            self._ensure_row(conn, user_id, model)
+            self._ensure_row(conn, user_id, provider_id, model)
             conn.execute(
-                "UPDATE ai_provider_settings SET model=?, ciphertext=?, nonce=?, key_id=?, key_hint=?, fingerprint=?, status='connected', last_test_at=?, last_success_at=?, "
-                "last_error_code=NULL, last_attempt_at=?, last_attempt_status='connected', last_attempt_error_code=NULL, updated_at=? WHERE user_id=? AND provider=?",
-                (model, ct, nonce, self._box.key_id, _hint(key), sha256_hex("fp:" + key)[:12], ts, ts, ts, ts, user_id, PROVIDER))
-        return {**self.view(conn, user_id), "saved": True, "test_result": "connected"}
+                "UPDATE ai_provider_settings SET model=?,ciphertext=?,nonce=?,key_id=?,key_hint=?,fingerprint=?,status='connected',"
+                "last_test_at=?,last_success_at=?,last_error_code=NULL,last_attempt_at=?,last_attempt_status='connected',"
+                "last_attempt_error_code=NULL,updated_at=? WHERE user_id=? AND provider=?",
+                (model, ciphertext, nonce, self._box.key_id, _hint(key), sha256_hex("fp:" + key)[:12],
+                 timestamp, timestamp, timestamp, timestamp, user_id, provider_id),
+            )
+        return {**self.view(conn, user_id, provider_id), "saved": True, "test_result": "connected"}
 
-    def test_stored(self, conn, user_id: str) -> dict:
-        key = self._secret(conn, user_id)
+    def test_stored(self, conn: sqlite3.Connection, user_id: str, provider_id: str | None = None) -> dict:
+        provider_id = self._provider_id(conn, user_id, provider_id)
+        key = self._secret(conn, user_id, provider_id)
         if key is None:
-            return {**self.view(conn, user_id), "test_result": "not_configured"}
-        model = conn.execute("SELECT model FROM ai_provider_settings WHERE user_id=? AND provider=?", (user_id, PROVIDER)).fetchone()["model"]
-        status, err = self._try(key, model)
-        self._record(conn, user_id, status, err, tested=True)
-        return {**self.view(conn, user_id), "test_result": status}
+            return {**self.view(conn, user_id, provider_id), "test_result": "not_configured"}
+        row = conn.execute(
+            "SELECT model FROM ai_provider_settings WHERE user_id=? AND provider=?",
+            (user_id, provider_id),
+        ).fetchone()
+        status, error_code = self._try(provider_id, key, row["model"])
+        self._record(conn, user_id, provider_id, status, error_code, tested=True)
+        return {**self.view(conn, user_id, provider_id), "test_result": status}
 
-    def update_model(self, conn, user_id: str, model: str) -> dict:
-        model = self._validate_model(model)
+    def update_model(self, conn: sqlite3.Connection, user_id: str, model: str,
+                     provider_id: str | None = None) -> dict:
+        provider_id = self._provider_id(conn, user_id, provider_id)
+        model = self._validate_model(model, provider_id)
         with tx(conn):
-            self._ensure_row(conn, user_id, model)
-            conn.execute("UPDATE ai_provider_settings SET model=?, updated_at=? WHERE user_id=? AND provider=?", (model, now(), user_id, PROVIDER))
-        return self.view(conn, user_id)
+            self._ensure_row(conn, user_id, provider_id, model)
+            conn.execute(
+                "UPDATE ai_provider_settings SET model=?,updated_at=? WHERE user_id=? AND provider=?",
+                (model, now(), user_id, provider_id),
+            )
+        return self.view(conn, user_id, provider_id)
 
-    def remove_key(self, conn, user_id: str) -> dict:
+    def remove_key(self, conn: sqlite3.Connection, user_id: str, provider_id: str | None = None) -> dict:
+        provider_id = self._provider_id(conn, user_id, provider_id)
         with tx(conn):
-            conn.execute("UPDATE ai_provider_settings SET ciphertext=NULL, nonce=NULL, key_id=NULL, key_hint=NULL, fingerprint=NULL, status='not_configured', "
-                         "last_success_at=NULL, last_error_code=NULL, updated_at=? WHERE user_id=? AND provider=?", (now(), user_id, PROVIDER))
-        return self.view(conn, user_id)
+            conn.execute(
+                "UPDATE ai_provider_settings SET ciphertext=NULL,nonce=NULL,key_id=NULL,key_hint=NULL,fingerprint=NULL,"
+                "status='not_configured',last_success_at=NULL,last_error_code=NULL,updated_at=? WHERE user_id=? AND provider=?",
+                (now(), user_id, provider_id),
+            )
+        return self.view(conn, user_id, provider_id)
 
-    def _ensure_row(self, conn, user_id, model):
-        t = now()
-        conn.execute("INSERT OR IGNORE INTO ai_provider_settings(user_id,provider,model,status,created_at,updated_at) VALUES (?,?,?,'not_configured',?,?)", (user_id, PROVIDER, model, t, t))
+    @staticmethod
+    def _ensure_row(conn, user_id: str, provider_id: str, model: str) -> None:
+        timestamp = now()
+        conn.execute(
+            "INSERT OR IGNORE INTO ai_provider_settings(user_id,provider,model,status,created_at,updated_at) "
+            "VALUES (?,?,?,'not_configured',?,?)",
+            (user_id, provider_id, model, timestamp, timestamp),
+        )
 
-    def _record(self, conn, user_id, status, err, tested=False):
-        ts = now()
+    @staticmethod
+    def _record(conn, user_id: str, provider_id: str, status: str, error_code: str | None,
+                tested: bool = False) -> None:
+        timestamp = now()
         with tx(conn):
             if status == "connected":
-                conn.execute("UPDATE ai_provider_settings SET status='connected', last_test_at=COALESCE(?,last_test_at), last_success_at=?, last_error_code=NULL, last_attempt_at=?, "
-                             "last_attempt_status='connected', last_attempt_error_code=NULL, updated_at=? WHERE user_id=? AND provider=?",
-                             (ts if tested else None, ts, ts, ts, user_id, PROVIDER))
+                conn.execute(
+                    "UPDATE ai_provider_settings SET status='connected',last_test_at=COALESCE(?,last_test_at),"
+                    "last_success_at=?,last_error_code=NULL,last_attempt_at=?,last_attempt_status='connected',"
+                    "last_attempt_error_code=NULL,updated_at=? WHERE user_id=? AND provider=?",
+                    (timestamp if tested else None, timestamp, timestamp, timestamp, user_id, provider_id),
+                )
             else:
-                # Only a rejected key flips the stored status to invalid; transient errors never lock the user out.
                 new_status = "invalid_api_key" if status == "invalid_api_key" else None
-                conn.execute("UPDATE ai_provider_settings SET status=COALESCE(?,CASE WHEN ? THEN ? ELSE status END), last_test_at=COALESCE(?,last_test_at), last_error_code=?, "
-                             "last_attempt_at=?, last_attempt_status=?, last_attempt_error_code=?, updated_at=? WHERE user_id=? AND provider=?",
-                             (new_status, 1 if tested else 0, status, ts if tested else None, err, ts, status, err, ts, user_id, PROVIDER))
+                conn.execute(
+                    "UPDATE ai_provider_settings SET status=COALESCE(?,CASE WHEN ? THEN ? ELSE status END),"
+                    "last_test_at=COALESCE(?,last_test_at),last_error_code=?,last_attempt_at=?,last_attempt_status=?,"
+                    "last_attempt_error_code=?,updated_at=? WHERE user_id=? AND provider=?",
+                    (new_status, 1 if tested else 0, status, timestamp if tested else None, error_code,
+                     timestamp, status, error_code, timestamp, user_id, provider_id),
+                )
 
-    # ------------------------------------------------------------- secret access
-    def _secret(self, conn, user_id: str) -> str | None:
-        r = conn.execute("SELECT ciphertext,nonce FROM ai_provider_settings WHERE user_id=? AND provider=?", (user_id, PROVIDER)).fetchone()
-        if not r or r["ciphertext"] is None:
+    def _secret(self, conn: sqlite3.Connection, user_id: str, provider_id: str) -> str | None:
+        row = conn.execute(
+            "SELECT ciphertext,nonce FROM ai_provider_settings WHERE user_id=? AND provider=?",
+            (user_id, provider_id),
+        ).fetchone()
+        if not row or row["ciphertext"] is None:
             return None
         try:
-            return self._box.decrypt(bytes(r["ciphertext"]), bytes(r["nonce"]), aad=f"{user_id}|{PROVIDER}")
-        except SecretStoreError as e:
-            raise ApiError(500, "secret_unreadable", "تعذّر فك تشفير المفتاح المحفوظ (تغيّر مفتاح التشفير الرئيسي). أعد إدخال مفتاح Eden AI") from e
+            return self._box.decrypt(bytes(row["ciphertext"]), bytes(row["nonce"]), aad=f"{user_id}|{provider_id}")
+        except SecretStoreError as exc:
+            raise ApiError(500, "secret_unreadable", "تعذّر فك تشفير مفتاح المزوّد المحفوظ. أعد إدخال المفتاح.") from exc
 
 
 class AIProviderAdapter:
-    """What the Skills Engine talks to. It resolves the user's key internally; callers only ever see ChatResult/ProviderError."""
+    """Stable engine-facing boundary. Provider details and credentials never escape it."""
 
-    def __init__(self, settings: ProviderSettings, provider: AIProvider, timeout: int):
-        self._s, self._p, self._timeout = settings, provider, timeout
+    def __init__(self, settings: ProviderSettings, timeout: int):
+        self._settings = settings
+        self._registry = settings._registry
+        self._timeout = timeout
 
-    def model_for(self, conn, user_id: str) -> str:
-        r = conn.execute("SELECT model FROM ai_provider_settings WHERE user_id=? AND provider=?", (user_id, PROVIDER)).fetchone()
-        return r["model"] if r else self._s.default_model
+    def require_ready(self, conn: sqlite3.Connection, user_id: str) -> None:
+        self._settings.require_ready(conn, user_id)
 
-    def complete(self, conn, user_id: str, messages: list[dict], max_tokens: int = 8000, temperature: float = 0.4) -> ChatResult:
-        key = self._s._secret(conn, user_id)
+    def model_for(self, conn: sqlite3.Connection, user_id: str) -> str:
+        provider_id = self._settings.active_provider_id(conn, user_id)
+        row = conn.execute(
+            "SELECT model FROM ai_provider_settings WHERE user_id=? AND provider=?",
+            (user_id, provider_id),
+        ).fetchone()
+        return row["model"] if row else self._settings._default_model_for(provider_id)
+
+    def complete(self, conn: sqlite3.Connection, user_id: str, messages: list[dict],
+                 max_tokens: int = 8000, temperature: float = 0.4) -> ChatResult:
+        provider_id = self._settings.active_provider_id(conn, user_id)
+        key = self._settings._secret(conn, user_id, provider_id)
         if key is None:
-            raise ProviderError("invalid_api_key", "لا يوجد مفتاح محفوظ")
+            raise ProviderError("invalid_api_key", "لم يتم حفظ مفتاح للمزوّد المحدد.")
         model = self.model_for(conn, user_id)
+        provider = self._registry.get(provider_id)
         try:
-            res = self._p.chat(key, ChatRequest(messages, model, max_tokens, temperature), self._timeout)
-        except ProviderError as e:
-            self._s._record(conn, user_id, e.code, e.detail if e.code == "provider_error" else e.code)
+            result = provider.chat(key, ChatRequest(messages, model, max_tokens, temperature), self._timeout)
+        except ProviderError as exc:
+            self._settings._record(
+                conn, user_id, provider_id, exc.code,
+                exc.detail if exc.code == "provider_error" else exc.code,
+            )
             raise
-        self._s._record(conn, user_id, "connected", None)
-        return res
+        self._settings._record(conn, user_id, provider_id, "connected", None)
+        return result

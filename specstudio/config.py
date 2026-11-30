@@ -21,8 +21,9 @@ class Settings:
     data_dir: Path
     vendor_dir: Path
     static_dir: Path
-    eden_base_url: str
-    eden_default_model: str
+    ai_default_provider: str
+    ai_default_model: str
+    edenai_base_url: str
     sync_runs: bool
     allow_registration: bool
     secure_cookies: bool
@@ -45,6 +46,16 @@ class Settings:
     def secrets_dir(self) -> Path:
         return self.data_dir / "secrets"
 
+    @property
+    def eden_base_url(self) -> str:
+        """Deprecated compatibility alias for integrations using the old settings field."""
+        return self.edenai_base_url
+
+    @property
+    def eden_default_model(self) -> str:
+        """Deprecated compatibility alias for integrations using the old settings field."""
+        return self.ai_default_model
+
     @staticmethod
     def from_env(**overrides) -> "Settings":
         env = os.environ
@@ -52,9 +63,14 @@ class Settings:
             data_dir=Path(env.get("SPECSTUDIO_DATA", str(ROOT / "data"))).resolve(),
             vendor_dir=Path(env.get("SPECSTUDIO_VENDOR", str(ROOT / "vendor" / "agent-skills"))).resolve(),
             static_dir=ROOT / "static",
-            # Base URL is operator configuration only; users can never point the server elsewhere (SSRF).
-            eden_base_url=env.get("SPECSTUDIO_EDEN_BASE_URL", "https://api.edenai.run/v3").rstrip("/"),
-            eden_default_model=env.get("SPECSTUDIO_EDEN_MODEL", "openai/gpt-latest"),
+            # Generic default selection; legacy Eden variables remain supported.
+            ai_default_provider=env.get("SPECSTUDIO_AI_PROVIDER", "edenai").strip().lower(),
+            ai_default_model=env.get("SPECSTUDIO_AI_MODEL", env.get("SPECSTUDIO_EDEN_MODEL", "openai/gpt-latest")),
+            # This URL configures only the built-in Eden adapter; arbitrary user URLs are not accepted.
+            edenai_base_url=env.get(
+                "SPECSTUDIO_PROVIDER_EDENAI_BASE_URL",
+                env.get("SPECSTUDIO_EDEN_BASE_URL", "https://api.edenai.run/v3"),
+            ).rstrip("/"),
             sync_runs=_flag("SPECSTUDIO_SYNC_RUNS", False),
             allow_registration=_flag("SPECSTUDIO_ALLOW_REGISTRATION", False),
             secure_cookies=_flag("SPECSTUDIO_SECURE_COOKIES", False),
