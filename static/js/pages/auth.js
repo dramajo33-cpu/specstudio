@@ -6,11 +6,12 @@ export function renderAuth(app, status, onSession) {
   let mode = status.needs_setup ? 'register' : 'login';
   const canRegister = status.needs_setup || status.registration_open;
 
-  function paint() {
+  function paint(restore = null) {
     const err = h('p', { class: 'save-state bad', role: 'alert' });
     const user = h('input', { id: 'u', type: 'text', autocomplete: 'username', required: true, dir: 'ltr', maxlength: 64, autocapitalize: 'none', spellcheck: 'false' });
     const pass = h('input', { id: 'p', type: 'password', required: true, autocomplete: mode === 'login' ? 'current-password' : 'new-password', dir: 'ltr', minlength: mode === 'register' ? 10 : null });
     const disp = h('input', { id: 'd', type: 'text', autocomplete: 'name', maxlength: 100 });
+    if (restore) { user.value = restore.username; pass.value = restore.password; disp.value = restore.displayName; }
     const btn = h('button', { class: 'btn primary', type: 'submit' }, mode === 'login' ? 'دخول' : (status.needs_setup ? 'إنشاء حساب المالك' : 'إنشاء الحساب'));
     const form = h('form', {
       class: 'stack', novalidate: false,
@@ -32,7 +33,11 @@ export function renderAuth(app, status, onSession) {
       err, btn);
 
     app.replaceChildren(h('div', { class: 'auth-wrap' }, h('main', { id: 'main' }, h('div', { class: 'card auth-card' },
-      h('div', { class: 'row end' }, h('button', { class: 'btn sm lang-switch', type: 'button', onClick: toggleLanguage, 'aria-label': 'تغيير اللغة' }, getLanguage() === 'ar' ? 'English' : 'العربية')),
+      h('div', { class: 'row end' }, h('button', { class: 'btn sm lang-switch', type: 'button', onClick: () => {
+        const values = { username: user.value, password: pass.value, displayName: disp.value };
+        toggleLanguage();
+        paint(values);
+      }, 'aria-label': 'تغيير اللغة' }, getLanguage() === 'ar' ? 'English' : 'العربية')),
       h('div', { class: 'center' }, h('div', { class: 'splash-mark', 'aria-hidden': 'true' }, 'S'), h('h1', null, 'استوديو المواصفات'),
         h('p', { class: 'muted' }, status.needs_setup ? 'لا يوجد حساب بعد. أنشئ حساب المالك الأول.' : 'سجّل الدخول لمتابعة مشاريعك.')),
       form,
