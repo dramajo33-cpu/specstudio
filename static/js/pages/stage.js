@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { h, badge, fmtDate, fmtNum, mdBox, toast, confirmDialog, randomId, errMsg, errorCard, spinner } from '../dom.js';
 import { STAGE, STAGE_STATUS, OUTPUT_STATUS, DOC_TYPES, MSG_KINDS, RUN_STATUS, DECISION_STATUS, VIOLATIONS, stageName } from '../labels.js';
+import { getLanguage, translate } from '../i18n.js';
 import { loadDraft, saveDraft, clearDraft } from '../draft.js';
 import { projectLayout } from './project.js';
 
@@ -166,9 +167,9 @@ export async function stagePage(ctx) {
       else document.getElementById('cv')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     };
     return h('section', { class: 'card tone-ok', role: 'status', 'aria-labelledby': 'stage-transition' },
-      h('h2', { id: 'stage-transition' }, `اكتملت ${prev.ar} واعتمدت مخرجاتها`),
-      h('p', null, 'المخرج المعتمد: ', approved.length ? approved.map((o) => DOC_TYPES[o.type] || o.type).join('، ') : 'مخرجات المرحلة'),
-      h('p', null, `المرحلة التالية: ${meta.ar}. ${meta.blurb}`),
+      h('h2', { id: 'stage-transition' }, `اكتملت ${stageName(from)} واعتمدت مخرجاتها`),
+      h('p', null, 'المخرج المعتمد: ', approved.length ? approved.map((o) => translate(DOC_TYPES[o.type] || o.type)).join(getLanguage() === 'en' ? ', ' : '، ') : 'مخرجات المرحلة'),
+      h('p', null, `المرحلة التالية: ${stageName(key)}. ${getLanguage() === 'en' ? meta.blurb_en : meta.blurb}`),
       h('button', { class: 'btn primary', type: 'button', disabled: !data.ai_ready || !!data.active_run, onClick: continueWork }, data.messages.length ? 'تابع العمل في المرحلة التالية' : 'ابدأ المرحلة التالية'));
   }
 
@@ -176,10 +177,10 @@ export async function stagePage(ctx) {
     const [stl, tone] = STAGE_STATUS[st.status];
     return h('section', { class: 'card accent', 'aria-labelledby': 'sh' },
       h('div', { class: 'row between wrap' },
-        h('div', null, h('h2', { id: 'sh' }, `${meta.n}. ${meta.ar} — ${meta.en}`),
+        h('div', null, h('h2', { id: 'sh' }, `${meta.n}. ${stageName(key)}`),
           h('p', { class: 'small muted mono' }, `المهارة الأصلية: ${sumStage.skill_id}@${sumStage.skill_version} · commit ${(sumStage.skill_commit || '').slice(0, 7)}`)),
         badge(stl, tone)),
-      h('p', { class: 'muted' }, meta.blurb),
+      h('p', { class: 'muted' }, getLanguage() === 'en' ? meta.blurb_en : meta.blurb),
       st.runtime && st.runtime.reopen_reason ? h('p', { class: 'small' }, badge('أُعيد فتحها', 'warn'), ` السبب: ${st.runtime.reopen_reason}`) : null);
   }
 
