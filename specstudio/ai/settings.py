@@ -193,7 +193,7 @@ class ProviderSettings:
                 "last_test_at=?,last_success_at=?,last_error_code=NULL,last_attempt_at=?,last_attempt_status='connected',"
                 "last_attempt_error_code=NULL,base_url=COALESCE(?,base_url),updated_at=? WHERE user_id=? AND provider=?",
                 (model, ciphertext, nonce, self._box.key_id, _hint(key), sha256_hex("fp:" + key)[:12],
-                 timestamp, timestamp, timestamp, timestamp, base_url, timestamp, user_id, provider_id),
+                 timestamp, timestamp, timestamp, base_url, timestamp, user_id, provider_id),
             )
         return {**self.view(conn, user_id, provider_id), "saved": True, "test_result": "connected"}
 
