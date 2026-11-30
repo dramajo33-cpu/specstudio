@@ -1,6 +1,6 @@
 // نقطة الدخول: فحص الجلسة → قشرة التطبيق → موجّه hash. الحالة تُعاد من الخادم عند كل فتح/تحديث.
 import { api, setCsrf } from './api.js';
-import { h, $, loadingBlock, errorCard, toast } from './dom.js';
+import { h, $, loadingBlock, errorCard, toast, rawText } from './dom.js';
 import { renderAuth } from './pages/auth.js';
 import { getLanguage, toggleLanguage, translate } from './i18n.js';
 
@@ -51,7 +51,7 @@ function buildShell() {
     h('a', { class: 'brand', href: '#/' }, h('span', { class: 'mark', 'aria-hidden': 'true' }, 'S'), 'استوديو المواصفات'),
     nav,
     h('div', { class: 'userbox' }, h('button', { class: 'btn sm lang-switch', type: 'button', onClick: toggleLanguage, 'aria-label': 'تغيير اللغة' }, getLanguage() === 'ar' ? 'English' : 'العربية'),
-      h('span', null, session.user.display_name || session.user.username),
+      h('span', null, rawText(session.user.display_name || session.user.username)),
       h('button', { class: 'btn sm ghost', type: 'button', onClick: logout }, 'خروج'))));
   app.replaceChildren(header, main);
   return { main, nav };
