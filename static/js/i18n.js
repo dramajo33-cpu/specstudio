@@ -2,6 +2,7 @@ const STORAGE_KEY = 'specstudio.language';
 
 const DICT = {
   'استوديو المواصفات': 'Spec Studio',
+  'تغيير اللغة': 'Change language',
   'تخطَّ إلى المحتوى الرئيسي': 'Skip to main content',
   'جارٍ استعادة حالة المشروع من الخادم…': 'Restoring project state from the server…',
   'التنقل الرئيسي': 'Main navigation',
