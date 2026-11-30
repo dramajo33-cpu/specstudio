@@ -29,6 +29,7 @@ from starlette.routing import Route
 
 from .ai.edenai import EdenAIProvider
 from .ai.provider import AIProvider
+from .ai.registry import ProviderRegistry
 from .ai.settings import AIProviderAdapter, ProviderSettings
 from .config import Settings
 from .core.crypto import SecretBox
@@ -155,20 +156,28 @@ def h_ai_get(c: Ctx):
     return c.app.provider_settings.view(c.conn, c.uid)
 
 
+def h_ai_select_provider(c: Ctx):
+    return c.app.provider_settings.select_provider(c.conn, c.uid, c.need("provider"))
+
+
 def h_ai_put_key(c: Ctx):
-    return c.app.provider_settings.save_key(c.conn, c.uid, c.need("api_key"), c.need("model", str, False))
+    return c.app.provider_settings.save_key(
+        c.conn, c.uid, c.need("api_key"), c.need("model", str, False), c.need("provider", str, False)
+    )
 
 
 def h_ai_test(c: Ctx):
-    return c.app.provider_settings.test_stored(c.conn, c.uid)
+    return c.app.provider_settings.test_stored(c.conn, c.uid, c.need("provider", str, False))
 
 
 def h_ai_delete(c: Ctx):
-    return c.app.provider_settings.remove_key(c.conn, c.uid)
+    return c.app.provider_settings.remove_key(c.conn, c.uid, c.need("provider", str, False))
 
 
 def h_ai_model(c: Ctx):
-    return c.app.provider_settings.update_model(c.conn, c.uid, c.need("model"))
+    return c.app.provider_settings.update_model(
+        c.conn, c.uid, c.need("model"), c.need("provider", str, False)
+    )
 
 
 # ---- skills ------------------------------------------------------------------
@@ -486,6 +495,7 @@ def _routes(container: Container) -> list[Route]:
     r("POST", "/api/auth/login", h_login, False)
     r("POST", "/api/auth/logout", h_logout, False)
     r("GET", "/api/ai/settings", h_ai_get)
+    r("PUT", "/api/ai/provider", h_ai_select_provider)
     r("PUT", "/api/ai/key", h_ai_put_key)
     r("POST", "/api/ai/test", h_ai_test)
     r("DELETE", "/api/ai/key", h_ai_delete)
@@ -646,8 +656,14 @@ class SecurityHeaders:
         await self.app(scope, receive, send2)
 
 
-def create_app(settings: Settings | None = None, provider: AIProvider | None = None) -> Starlette:
+def create_app(
+    settings: Settings | None = None,
+    provider: AIProvider | None = None,
+    providers: list[AIProvider] | None = None,
+) -> Starlette:
     S = settings or Settings.from_env()
+    if provider is not None and providers is not None:
+        raise ValueError("Pass either 'provider' or 'providers', not both.")
     S.data_dir.mkdir(parents=True, exist_ok=True)
     conn0 = connect(S.db_path)
     migrate(conn0)
@@ -656,10 +672,30 @@ def create_app(settings: Settings | None = None, provider: AIProvider | None = N
         registry.sync(conn0)
     store = FileStore(S.files_dir)
     box = SecretBox.load(S.master_key_b64, S.secrets_dir)
-    prov = provider or EdenAIProvider(S.eden_base_url)
-    ps = ProviderSettings(box, prov, S.eden_default_model)
-    adapter = AIProviderAdapter(ps, prov, S.ai_timeout_s)
-    runs = RunService(S, lambda: connect(S.db_path), registry, store, adapter, ps)
+
+    # Composition root: concrete adapters are registered here; RunService sees
+    # only the provider-neutral AIProviderAdapter contract.
+    installed_providers = providers if providers is not None else (
+        [provider] if provider is not None else [EdenAIProvider(S.edenai_base_url)]
+    )
+    if not installed_providers:
+        raise ValueError("At least one AI provider adapter must be registered.")
+    provider_registry = ProviderRegistry()
+    for installed_provider in installed_providers:
+        provider_registry.register(
+            installed_provider,
+            display_name=("Eden AI" if getattr(installed_provider, "name", "") == "edenai" else None),
+        )
+    default_provider_id = (
+        getattr(provider, "name", S.ai_default_provider)
+        if provider is not None
+        else S.ai_default_provider
+    )
+    if not provider_registry.contains(default_provider_id):
+        raise ValueError(f"Default AI provider '{default_provider_id}' is not registered.")
+    ps = ProviderSettings(box, provider_registry, default_provider_id, S.ai_default_model)
+    adapter = AIProviderAdapter(ps, S.ai_timeout_s)
+    runs = RunService(S, lambda: connect(S.db_path), registry, store, adapter)
     runs.recover_interrupted(conn0)
     conn0.close()
     container = Container(S, lambda: connect(S.db_path), registry, store, ps, adapter, runs)

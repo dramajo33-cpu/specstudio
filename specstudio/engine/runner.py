@@ -32,7 +32,7 @@ from ..services import qa, state, workflow
 from ..services.events import emit
 from ..services.skills_registry import SkillIntegrityError, SkillRegistry
 from ..services.store import FileStore
-from ..ai.settings import AIProviderAdapter, ProviderSettings
+from ..ai.settings import AIProviderAdapter
 from ..ai.provider import ProviderError
 from . import context_builder, protocol
 from . import validators as V
@@ -61,9 +61,9 @@ def is_vague(text: str) -> bool:
 
 class RunService:
     def __init__(self, settings: Settings, connect: Callable[[], sqlite3.Connection], registry: SkillRegistry, store: FileStore,
-                 adapter: AIProviderAdapter, provider_settings: ProviderSettings):
+                 adapter: AIProviderAdapter):
         self.s, self._connect, self.registry, self.store = settings, connect, registry, store
-        self.adapter, self.provider_settings = adapter, provider_settings
+        self.adapter = adapter
         self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="agent-run")
         self._lock = threading.Lock()
 
@@ -84,7 +84,7 @@ class RunService:
 
     # ------------------------------------------------------------------- enqueue
     def enqueue(self, conn: sqlite3.Connection, project_id: str, stage_key: str, user_id: str, retry_of: str | None = None) -> dict:
-        self.provider_settings.require_ready(conn, user_id)
+        self.adapter.require_ready(conn, user_id)
         stage = docs.stage_row(conn, project_id, stage_key)
         if not stage:
             raise not_found("المرحلة")
