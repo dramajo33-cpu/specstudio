@@ -188,8 +188,8 @@ export async function stagePage(ctx) {
     const req = r.request_status, res = r.response_status;
     return h('div', { class: 'run-states', 'aria-label': 'مراحل الطلب' },
       h('span', { class: 'done' }, 'محفوظ في الخادم ✓'),
-      h('span', { class: req === 'sent' ? 'done' : req === 'failed' ? 'fail' : 'now' }, `الإرسال: ${REQ_STATE[req] || req}`),
-      h('span', { class: res === 'validated' || res === 'received' ? 'done' : res === 'rejected' ? 'fail' : 'now' }, `الاستلام: ${RES_STATE[res] || res}`));
+      h('span', { class: req === 'sent' ? 'done' : req === 'failed' ? 'fail' : 'now' }, `الإرسال: ${translate(REQ_STATE[req] || req)}`),
+      h('span', { class: res === 'validated' || res === 'received' ? 'done' : res === 'rejected' ? 'fail' : 'now' }, `الاستلام: ${translate(RES_STATE[res] || res)}`));
   }
 
   function runCard() {
