@@ -1,12 +1,13 @@
-// تسميات عربية مركزية.
+// Stage and domain labels are authored in both supported languages.
+import { getLanguage } from './i18n.js';
 export const STAGES = [
-  { key: 'interview', n: 1, en: 'Interview Me', ar: 'المقابلة', skill: 'interview-me', blurb: 'استخراج ما تريده فعليًا لا ما وصفته فقط.' },
-  { key: 'idea-refine', n: 2, en: 'Idea Refine', ar: 'تحسين الفكرة', skill: 'idea-refine', blurb: 'تحويل النية المعتمدة إلى فكرة واضحة وقابلة للتقييم.' },
-  { key: 'spec', n: 3, en: 'Spec-Driven Development', ar: 'المواصفات الهندسية', skill: 'spec-driven-development', blurb: 'مواصفات دقيقة قبل أي كود.' },
-  { key: 'planning', n: 4, en: 'Planning and Task Breakdown', ar: 'التخطيط وتفكيك المهام', skill: 'planning-and-task-breakdown', blurb: 'خطة ومهام صغيرة قابلة للتحقق.' },
+  { key: 'interview', n: 1, en: 'Interview Me', ar: 'المقابلة', skill: 'interview-me', blurb: 'استخراج ما تريده فعليًا لا ما وصفته فقط.', blurb_en: 'Uncover what you actually need, not only what you initially described.' },
+  { key: 'idea-refine', n: 2, en: 'Idea Refine', ar: 'تحسين الفكرة', skill: 'idea-refine', blurb: 'تحويل النية المعتمدة إلى فكرة واضحة وقابلة للتقييم.', blurb_en: 'Turn the approved intent into a clear, assessable idea.' },
+  { key: 'spec', n: 3, en: 'Spec-Driven Development', ar: 'المواصفات الهندسية', skill: 'spec-driven-development', blurb: 'مواصفات دقيقة قبل أي كود.', blurb_en: 'Precise specifications before any code.' },
+  { key: 'planning', n: 4, en: 'Planning and Task Breakdown', ar: 'التخطيط وتفكيك المهام', skill: 'planning-and-task-breakdown', blurb: 'خطة ومهام صغيرة قابلة للتحقق.', blurb_en: 'A plan with small, verifiable tasks.' },
 ];
 export const STAGE = Object.fromEntries(STAGES.map((s) => [s.key, s]));
-export const stageName = (k) => (STAGE[k] ? `${STAGE[k].ar}` : k);
+export const stageName = (k) => (STAGE[k] ? (getLanguage() === 'en' ? STAGE[k].en : STAGE[k].ar) : k);
 
 export const STAGE_STATUS = { locked: ['مقفلة', ''], active: ['نشطة', 'brand'], completed: ['مكتملة', 'ok'] };
 export const PROJECT_STATUS = { active: ['نشط', 'brand'], completed: ['مكتمل', 'ok'] };
