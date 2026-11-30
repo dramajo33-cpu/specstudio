@@ -579,6 +579,10 @@ export function applyLanguage() {
   document.documentElement.lang = language;
   document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
   document.title = language === 'en' ? 'Spec Studio' : 'استوديو المواصفات';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const source = el.getAttribute('data-i18n');
+    el.textContent = translate(source);
+  });
 }
 
 export function translate(value) {
