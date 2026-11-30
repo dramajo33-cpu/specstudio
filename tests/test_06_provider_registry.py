@@ -222,3 +222,46 @@ def test_pinned_adapter_rewrites_connection_target_but_preserves_host(monkeypatc
         "host": "api.example.com",
     }
     adapter.close()
+
+
+def test_openai_compatible_settings_persist_endpoint_and_reuse_it(tmp_path, monkeypatch):
+    from conftest import Api, GOOD_KEY, make_settings
+    from fakes import ScriptedProvider
+    from specstudio.ai.openai_compatible import OpenAICompatibleProvider
+    from specstudio.app import create_app
+
+    checked_urls = []
+
+    def fake_test(self, api_key, model):
+        checked_urls.append(self.base_url)
+
+    monkeypatch.setattr(OpenAICompatibleProvider, "test", fake_test)
+    eden = ScriptedProvider()
+    app = create_app(make_settings(tmp_path), providers=[eden, OpenAICompatibleProvider()])
+    client = Api(app, eden)
+    try:
+        client.register()
+        selected = client.put("/api/ai/provider", {"provider": "openai-compatible"})
+        assert selected.status_code == 200, selected.text
+
+        saved = client.put("/api/ai/key", {
+            "api_key": GOOD_KEY,
+            "model": "gpt-4.1",
+            "provider": "openai-compatible",
+            "base_url": "https://api.example.com/v1",
+        })
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["saved"] is True
+        assert saved.json()["base_url"] == "https://api.example.com/v1"
+        assert saved.json()["has_key"] is True
+
+        tested = client.post("/api/ai/test", {"provider": "openai-compatible"})
+        assert tested.status_code == 200, tested.text
+        assert tested.json()["test_result"] == "connected"
+        assert checked_urls == [
+            "https://api.example.com/v1",
+            "https://api.example.com/v1",
+        ]
+    finally:
+        client.c.close()
+        app.state.container.runs.shutdown()
