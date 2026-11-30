@@ -31,3 +31,22 @@ def test_user_authored_document_text_is_not_translated():
     dom = (ROOT / "static" / "js" / "dom.js").read_text(encoding="utf-8")
     assert "export const rawText" in dom
     assert "RAW_TEXT" in dom
+
+def test_static_arabic_interface_strings_have_english_catalog_entries():
+    import re
+    catalog_source = (ROOT / 'static' / 'js' / 'i18n.js').read_text(encoding='utf-8')
+    catalog = catalog_source.split('const DICT = {', 1)[1].split('\n};', 1)[0]
+    keys = set(re.findall(r"^\s*'((?:\\.|[^'])*)'\s*:", catalog, re.M))
+    literal_pattern = re.compile(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`", re.S)
+    arabic = re.compile(r'[\u0600-\u06ff]')
+    allowed_fragments = {' — لم يؤكد الخادم الحفظ، أعد المحاولة بأمان.'}
+    modules = [ROOT / 'static' / 'js' / 'main.js', ROOT / 'static' / 'js' / 'dom.js', ROOT / 'static' / 'js' / 'labels.js']
+    modules.extend(sorted((ROOT / 'static' / 'js' / 'pages').glob('*.js')))
+    missing = []
+    for path in modules:
+        source = path.read_text(encoding='utf-8')
+        for match in literal_pattern.finditer(source):
+            value = match.group(0)[1:-1]
+            if arabic.search(value) and '${' not in value and value not in allowed_fragments and value not in keys:
+                missing.append(f'{path.relative_to(ROOT)}: {value}')
+    assert not missing, 'Arabic UI strings without English entries:\n' + '\n'.join(missing)
