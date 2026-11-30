@@ -606,8 +606,8 @@ const DICT = {
 };
 
 const RULES = [
-  [/^فشل آخر تشغيل \\((.+)\\) — يمكن إعادة المحاولة$/, 'The last run failed ($1) — you can retry'],
-  [/^(\\d+) مخرجات لاحقة قد تكون قديمة بعد تغيير في مرحلة سابقة$/, '$1 later outputs may be stale after a change in an earlier stage'],
+  [/^فشل آخر تشغيل \((.+)\) — يمكن إعادة المحاولة$/, 'The last run failed ($1) — you can retry'],
+  [/^(\d+) مخرجات لاحقة قد تكون قديمة بعد تغيير في مرحلة سابقة$/, '$1 later outputs may be stale after a change in an earlier stage'],
   [/^المورد (.+) غير موجود$/, 'Resource $1 not found'],
   [/^الحقل (.+) مطلوب$/, 'Field $1 is required'],
   [/^الحقل (.+) من نوع غير صالح$/, 'Field $1 has an invalid type'],
