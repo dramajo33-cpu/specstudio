@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, badge, fmtDate, fmtNum, errorCard, errMsg, toast } from '../dom.js';
+import { h, badge, fmtDate, fmtNum, errorCard, errMsg, toast, rawText } from '../dom.js';
 import { STAGE, STAGES, PROJECT_STATUS, STAGE_STATUS, stageName } from '../labels.js';
 
 export async function projectsPage(ctx) {
@@ -23,12 +23,12 @@ export async function projectsPage(ctx) {
     const cur = p.current_stage;
     const [stLabel, stTone] = PROJECT_STATUS[p.status] || [p.status, ''];
     return h('article', { class: 'card flat stack', 'aria-labelledby': `pn-${p.id}` },
-      h('div', { class: 'row between wrap' }, h('h2', { id: `pn-${p.id}` }, p.name), badge(stLabel, stTone)),
+      h('div', { class: 'row between wrap' }, h('h2', { id: `pn-${p.id}` }, rawText(p.name)), badge(stLabel, stTone)),
       h('div', null,
         h('div', { class: 'row between small' }, h('span', { class: 'muted' }, 'التقدم الفعلي'), h('span', { class: 'pct' }, `${fmtNum(p.progress, 1)}٪`)),
         h('progress', { max: 100, value: p.progress, 'aria-label': `تقدم ${p.name}` })),
       h('p', { class: 'small muted' }, cur ? `المرحلة الحالية: ${stageName(cur)}` : 'كل المراحل مكتملة'),
-      h('p', { class: 'small' }, p.next_step || ''),
+      h('p', { class: 'small' }, rawText(p.next_step || '')),
       p.blockers && p.blockers.length ? h('p', { class: 'small' }, badge(`${p.blockers.length} عائق`, 'warn')) : null,
       h('p', { class: 'small muted' }, `آخر تحديث: ${fmtDate(p.updated_at)}`),
       h('div', { class: 'row wrap' },
