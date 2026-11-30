@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { h, errMsg } from '../dom.js';
+import { getLanguage, toggleLanguage } from '../i18n.js';
 
 export function renderAuth(app, status, onSession) {
   let mode = status.needs_setup ? 'register' : 'login';
@@ -31,6 +32,7 @@ export function renderAuth(app, status, onSession) {
       err, btn);
 
     app.replaceChildren(h('div', { class: 'auth-wrap' }, h('main', { id: 'main' }, h('div', { class: 'card auth-card' },
+      h('div', { class: 'row end' }, h('button', { class: 'btn sm lang-switch', type: 'button', onClick: toggleLanguage, 'aria-label': 'تغيير اللغة' }, getLanguage() === 'ar' ? 'English' : 'العربية')),
       h('div', { class: 'center' }, h('div', { class: 'splash-mark', 'aria-hidden': 'true' }, 'S'), h('h1', null, 'استوديو المواصفات'),
         h('p', { class: 'muted' }, status.needs_setup ? 'لا يوجد حساب بعد. أنشئ حساب المالك الأول.' : 'سجّل الدخول لمتابعة مشاريعك.')),
       form,
