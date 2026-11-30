@@ -232,6 +232,8 @@ const DICT = {
   'ابدأ المرحلة التالية': 'Start next stage',
   'أُعيد فتحها': 'Reopened',
   'السبب: ': 'Reason: ',
+  ' السبب: ': ' Reason: ',
+  'المساعد': 'Assistant',
   'مراحل الطلب': 'Request stages',
   'محفوظ في الخادم ✓': 'Saved on server ✓',
   'الإرسال: ': 'Sent: ',
