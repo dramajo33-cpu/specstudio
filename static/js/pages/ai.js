@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { h, badge, fmtDate, toast, confirmDialog, errMsg, spinner } from '../dom.js';
 import { PROVIDER_STATUS } from '../labels.js';
+import { translate } from '../i18n.js';
 
 export async function aiPage(ctx) {
   ctx.setTitle('إعدادات الذكاء الاصطناعي');
@@ -29,14 +30,14 @@ export async function aiPage(ctx) {
       const r = await api('PUT', '/api/ai/key', { api_key: k, model: model.value.trim() || undefined });
       view = r;
       if (r.saved) { note = { tone: 'ok', text: 'نجحت المصادقة وحُفظ المفتاح مشفّرًا على الخادم. لن يُعرض مجددًا.' }; keyIn.value = ''; }
-      else { note = { tone: 'bad', text: `لم يُحفظ المفتاح الجديد (${(PROVIDER_STATUS[r.test_result] || {}).ar || r.test_result}). بقي الإعداد السابق كما هو.` }; }
+      else { note = { tone: 'bad', text: `لم يُحفظ المفتاح الجديد (${translate((PROVIDER_STATUS[r.test_result] || {}).ar || r.test_result)}). بقي الإعداد السابق كما هو.` }; }
       changed();
     }).then(paint);
 
     const test = () => run(async () => {
       const r = await api('POST', '/api/ai/test', {});
       view = r;
-      note = { tone: r.test_result === 'connected' ? 'ok' : 'bad', text: (PROVIDER_STATUS[r.test_result] || {}).ar || r.test_result };
+      note = { tone: r.test_result === 'connected' ? 'ok' : 'bad', text: translate((PROVIDER_STATUS[r.test_result] || {}).ar || r.test_result) };
       changed();
     }).then(paint);
 
@@ -59,7 +60,7 @@ export async function aiPage(ctx) {
           h('dt', null, 'المفتاح المحفوظ'), h('dd', { class: 'mono' }, view.has_key ? view.key_hint : '—'),
           h('dt', null, 'النموذج'), h('dd', { class: 'mono' }, view.model),
           h('dt', null, 'آخر اختبار ناجح'), h('dd', null, fmtDate(view.last_success_at)),
-          h('dt', null, 'آخر محاولة اختبار'), h('dd', null, view.last_attempt_at ? `${fmtDate(view.last_attempt_at)} — ${PROVIDER_STATUS[view.last_attempt_status]?.ar || view.last_attempt_status}` : '—'),
+          h('dt', null, 'آخر محاولة اختبار'), h('dd', null, view.last_attempt_at ? `${fmtDate(view.last_attempt_at)} — ${translate(PROVIDER_STATUS[view.last_attempt_status]?.ar || view.last_attempt_status)}` : '—'),
           h('dt', null, 'جاهز لتشغيل المراحل'), h('dd', null, view.ready ? badge('نعم', 'ok') : badge('لا', 'warn')))),
       h('form', { class: 'card', onSubmit: (e) => { e.preventDefault(); save(); } },
         h('h2', null, view.has_key ? 'استبدال المفتاح (Update API Key)' : 'إضافة مفتاح Eden AI API'),
