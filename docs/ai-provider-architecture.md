@@ -45,3 +45,25 @@ UX, and protocol-specific adapters belong to later phases.
 - `SPECSTUDIO_PROVIDER_EDENAI_BASE_URL` configures only the built-in Eden adapter.
 - Existing AI settings/key/test/model APIs remain available. Optional `provider`
   identifiers target a registered provider; omitted IDs operate on the active one.
+
+
+## Phase 2: OpenAI-compatible endpoint
+
+- The built-in `openai-compatible` adapter implements the OpenAI Chat Completions
+  request/response contract and normalizes responses into `ChatResult`.
+- Each local user stores a Base URL and model alongside the provider configuration;
+  API keys continue to use the existing encrypted secret columns and are never
+  returned to the browser.
+- Base URLs must use HTTPS on port 443. IP literals, credentials in URLs, query
+  strings, fragments, and non-public DNS answers are rejected.
+- The adapter resolves DNS before each request, validates every returned address
+  as globally routable, and pins the TCP connection to one validated address.
+  TLS SNI and certificate hostname verification use the original DNS hostname.
+  Environment proxies and HTTP redirects are disabled, preventing the request
+  from silently switching to an unvalidated destination or forwarding credentials.
+- The supported wire protocol is `POST {base_url}/chat/completions` with Bearer
+  authentication and non-streaming JSON. The user supplies the model identifier
+  required by their endpoint. Model discovery and non-OpenAI protocol families
+  remain separate future adapters.
+- Connection tests send a minimal authenticated completion request and may incur
+  a small provider charge; mocked contract tests do not consume API credits.

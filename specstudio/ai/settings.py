@@ -13,6 +13,7 @@ from ..core.errors import ApiError, bad
 from ..core.util import now, sha256_hex
 from ..db.conn import tx
 from .provider import ChatRequest, ChatResult, ProviderError
+from .openai_compatible import OpenAICompatibleProvider, normalize_base_url
 from .registry import ProviderRegistry
 
 MODEL_RE = re.compile(r"^[A-Za-z0-9_.\-~/:]{1,200}$")
@@ -87,7 +88,7 @@ class ProviderSettings:
                 "provider": descriptor["name"], "provider_id": provider_id, "provider_name": descriptor["name"],
                 "status": "not_configured", "model": self._default_model_for(provider_id),
                 "key_hint": None, "has_key": False, "last_test_at": None, "last_success_at": None,
-                "last_attempt_at": None, "last_attempt_status": None, "last_error_code": None, "ready": False,
+                "last_attempt_at": None, "last_attempt_status": None, "last_error_code": None, "ready": False, "base_url": None,
             }
         else:
             data = dict(row)
@@ -97,7 +98,7 @@ class ProviderSettings:
                 "has_key": data["ciphertext"] is not None, "last_test_at": data["last_test_at"],
                 "last_success_at": data["last_success_at"], "last_attempt_at": data["last_attempt_at"],
                 "last_attempt_status": data["last_attempt_status"], "last_error_code": data["last_error_code"],
-                "ready": self.is_ready(conn, user_id, provider_id),
+                "ready": self.is_ready(conn, user_id, provider_id), "base_url": data.get("base_url"),
             }
         result["active_provider"] = self.active_provider_id(conn, user_id)
         result["providers"] = self.providers_view(conn, user_id)
@@ -134,22 +135,41 @@ class ProviderSettings:
             raise bad("model_invalid", "اسم النموذج غير صالح.")
         return model
 
-    def _try(self, provider_id: str, key: str, model: str) -> tuple[str, str | None]:
-        provider = self._registry.get(provider_id)
+    def _provider_for(self, conn: sqlite3.Connection, user_id: str, provider_id: str, base_url: str | None = None):
+        if provider_id == OpenAICompatibleProvider.name:
+            if base_url is None:
+                row = conn.execute(
+                    "SELECT base_url FROM ai_provider_settings WHERE user_id=? AND provider=?",
+                    (user_id, provider_id),
+                ).fetchone()
+                base_url = row["base_url"] if row else None
+            return OpenAICompatibleProvider(base_url)
+        return self._registry.get(provider_id)
+
+    def _try(self, conn: sqlite3.Connection, user_id: str, provider_id: str, key: str,
+             model: str, base_url: str | None = None) -> tuple[str, str | None]:
         try:
-            provider.test(key, model)
+            self._provider_for(conn, user_id, provider_id, base_url).test(key, model)
             return "connected", None
         except ProviderError as exc:
             detail = exc.detail if exc.code == "provider_error" and exc.detail == "insufficient_credits" else exc.code
             return exc.code, detail
 
     def save_key(self, conn: sqlite3.Connection, user_id: str, api_key: str, model: str | None,
-                 provider_id: str | None = None) -> dict:
+                 provider_id: str | None = None, base_url: str | None = None) -> dict:
         """Test the new key first. Persist it encrypted only after provider authentication succeeds."""
         provider_id = self._provider_id(conn, user_id, provider_id)
         key = self._validate_key(api_key)
         model = self._validate_model(model, provider_id)
-        status, error_code = self._try(provider_id, key, model)
+        if provider_id == OpenAICompatibleProvider.name:
+            try:
+                base_url = normalize_base_url(base_url or "")
+            except ProviderError as exc:
+                raise bad("base_url_invalid", exc.message) from exc
+        elif base_url is not None:
+            raise bad("base_url_not_supported", "Base URL مخصص غير مدعوم لهذا المزوّد.")
+
+        status, error_code = self._try(conn, user_id, provider_id, key, model, base_url)
         timestamp = now()
         if status != "connected":
             with tx(conn):
@@ -159,7 +179,11 @@ class ProviderSettings:
                     "WHERE user_id=? AND provider=?",
                     (timestamp, status, error_code, timestamp, user_id, provider_id),
                 )
-            return {**self.view(conn, user_id, provider_id), "saved": False, "test_result": status}
+            return {
+                **self.view(conn, user_id, provider_id),
+                "saved": False,
+                "test_result": status,
+            }
 
         ciphertext, nonce = self._box.encrypt(key, aad=f"{user_id}|{provider_id}")
         with tx(conn):
@@ -167,9 +191,9 @@ class ProviderSettings:
             conn.execute(
                 "UPDATE ai_provider_settings SET model=?,ciphertext=?,nonce=?,key_id=?,key_hint=?,fingerprint=?,status='connected',"
                 "last_test_at=?,last_success_at=?,last_error_code=NULL,last_attempt_at=?,last_attempt_status='connected',"
-                "last_attempt_error_code=NULL,updated_at=? WHERE user_id=? AND provider=?",
+                "last_attempt_error_code=NULL,base_url=COALESCE(?,base_url),updated_at=? WHERE user_id=? AND provider=?",
                 (model, ciphertext, nonce, self._box.key_id, _hint(key), sha256_hex("fp:" + key)[:12],
-                 timestamp, timestamp, timestamp, timestamp, user_id, provider_id),
+                 timestamp, timestamp, timestamp, timestamp, base_url, timestamp, user_id, provider_id),
             )
         return {**self.view(conn, user_id, provider_id), "saved": True, "test_result": "connected"}
 
@@ -179,10 +203,10 @@ class ProviderSettings:
         if key is None:
             return {**self.view(conn, user_id, provider_id), "test_result": "not_configured"}
         row = conn.execute(
-            "SELECT model FROM ai_provider_settings WHERE user_id=? AND provider=?",
+            "SELECT model,base_url FROM ai_provider_settings WHERE user_id=? AND provider=?",
             (user_id, provider_id),
         ).fetchone()
-        status, error_code = self._try(provider_id, key, row["model"])
+        status, error_code = self._try(conn, user_id, provider_id, key, row["model"], row["base_url"])
         self._record(conn, user_id, provider_id, status, error_code, tested=True)
         return {**self.view(conn, user_id, provider_id), "test_result": status}
 
@@ -278,7 +302,7 @@ class AIProviderAdapter:
         if key is None:
             raise ProviderError("invalid_api_key", "لم يتم حفظ مفتاح للمزوّد المحدد.")
         model = self.model_for(conn, user_id)
-        provider = self._registry.get(provider_id)
+        provider = self._settings._provider_for(conn, user_id, provider_id)
         try:
             result = provider.chat(key, ChatRequest(messages, model, max_tokens, temperature), self._timeout)
         except ProviderError as exc:
