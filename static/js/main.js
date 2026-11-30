@@ -67,6 +67,46 @@ function paintNav(path) {
     navLink('#/transfer', 'التصدير والاستيراد', path));
 }
 
+function captureFormState() {
+  const root = $('#main');
+  if (!root) return null;
+  const controls = [...root.querySelectorAll('input, textarea, select')];
+  const active = controls.indexOf(document.activeElement);
+  return {
+    controls: controls.map((el, index) => ({
+      id: el.id || '',
+      index,
+      tag: el.tagName,
+      type: el.type || '',
+      value: el.type === 'file' ? null : el.value,
+      checked: ['checkbox', 'radio'].includes(el.type) ? el.checked : null,
+      start: typeof el.selectionStart === 'number' ? el.selectionStart : null,
+      end: typeof el.selectionEnd === 'number' ? el.selectionEnd : null,
+    })),
+    active,
+  };
+}
+
+function restoreFormState(snapshot) {
+  if (!snapshot) return;
+  const root = $('#main');
+  if (!root) return;
+  const controls = [...root.querySelectorAll('input, textarea, select')];
+  for (const saved of snapshot.controls) {
+    const el = saved.id ? controls.find((item) => item.id === saved.id)
+      : controls[saved.index]?.tagName === saved.tag && controls[saved.index]?.type === saved.type
+        ? controls[saved.index] : null;
+    if (!el || el.type === 'file') continue;
+    if (saved.checked !== null) el.checked = saved.checked;
+    else if (saved.value !== null) el.value = saved.value;
+    if (saved.start !== null && saved.end !== null) {
+      try { el.setSelectionRange(saved.start, saved.end); } catch { /* Not a text selection control. */ }
+    }
+  }
+  const active = snapshot.active >= 0 ? controls[snapshot.active] : null;
+  active?.focus({ preventScroll: true });
+}
+
 async function refreshAi() {
   try { aiReady = (await api('GET', '/api/ai/settings')).ready; } catch { /* يبقى غير معروف */ }
   paintNav(parseHash().path);
@@ -116,7 +156,12 @@ async function render() {
   lastPath = path;
 }
 window.addEventListener('hashchange', render);
-window.addEventListener('ss:language-changed', () => boot());
+window.addEventListener('ss:language-changed', async () => {
+  if (!session) return;
+  const snapshot = captureFormState();
+  await render();
+  restoreFormState(snapshot);
+});
 
 // ---------------------------------------------------------------- boot
 async function boot() {
