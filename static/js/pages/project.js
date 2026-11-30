@@ -67,7 +67,7 @@ export async function dashboardPage(ctx) {
     h('div', { class: 'card accent' }, h('h2', null, 'الفكرة الأولية'), h('p', { dir: 'auto' }, rawText(s.project.initial_idea))),
     s.stale && s.stale.length ? h('div', { class: 'card tone-warn', role: 'status' },
       h('h2', null, 'مخرجات قد تكون قديمة'), h('p', null, 'تغيّرت معلومة في مرحلة سابقة بعد توليد هذه المخرجات. لا يُعاد تنفيذ أي مرحلة تلقائيًا؛ راجعها بنفسك.'),
-      h('ul', { class: 'list-clean' }, s.stale.map((x) => h('li', null, h('a', { href: `#/p/${pid}/docs/${x.document_id}` }, x.title), ` (${stageName(x.stage_key)} · v${x.version}) — `,
+      h('ul', { class: 'list-clean' }, s.stale.map((x) => h('li', null, h('a', { href: `#/p/${pid}/docs/${x.document_id}` }, rawText(x.title)), ` (${stageName(x.stage_key)} · v${x.version}) — `,
         x.reasons.map((r) => `${r.label} [v${r.used_version} ← v${r.latest_version}]`).join('، '))))) : null,
     h('section', { 'aria-labelledby': 'stg' }, h('h2', { id: 'stg' }, 'المراحل الأربع'), h('div', { class: 'grid stages' }, stageCards)),
     h('div', { class: 'grid' },
