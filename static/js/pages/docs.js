@@ -1,6 +1,7 @@
 import { api } from '../api.js';
-import { h, badge, fmtDate, fmtNum, mdBox, diffView, toast, confirmDialog, viewDialog, errMsg, errorCard, spinner } from '../dom.js';
+import { h, badge, fmtDate, fmtNum, mdBox, diffView, toast, confirmDialog, viewDialog, errMsg, errorCard, spinner, rawText } from '../dom.js';
 import { STAGES, OUTPUT_STATUS, DOC_TYPES, stageName } from '../labels.js';
+import { translate } from '../i18n.js';
 import { projectLayout } from './project.js';
 
 const st = (s) => badge(OUTPUT_STATUS[s]?.[0] || s, OUTPUT_STATUS[s]?.[1] || '');
@@ -17,11 +18,11 @@ export async function docsPage(ctx) {
   body.replaceChildren(
     h('h2', null, 'مكتبة الوثائق'),
     h('p', { class: 'muted' }, 'كل تعديل ينشئ إصدارًا جديدًا ولا يستبدل المعتمد. تُحفظ الوثائق في الخادم وترتبط بسجلاتها في قاعدة البيانات.'),
-    groups.length ? groups.map((g) => h('section', { class: 'card', 'aria-labelledby': `g-${g.s.key}` }, h('h3', { id: `g-${g.s.key}` }, `${g.s.n}. ${g.s.ar}`),
+    groups.length ? groups.map((g) => h('section', { class: 'card', 'aria-labelledby': `g-${g.s.key}` }, h('h3', { id: `g-${g.s.key}` }, `${g.s.n}. ${stageName(g.s.key)}`),
       h('div', { class: 'table-wrap' }, h('table', null,
         h('thead', null, h('tr', null, ['الوثيقة', 'المسار', 'الحالي', 'المعتمد', ''].map((t) => h('th', null, t)))),
         h('tbody', null, g.docs.map((d) => h('tr', null,
-          h('td', null, h('a', { href: `#/p/${pid}/docs/${d.id}` }, d.title), ' ', staleIds.has(d.id) ? badge('قد تكون قديمة', 'warn') : null),
+          h('td', null, h('a', { href: `#/p/${pid}/docs/${d.id}` }, rawText(d.title)), ' ', staleIds.has(d.id) ? badge('قد تكون قديمة', 'warn') : null),
           h('td', { class: 'mono small' }, d.file_path),
           h('td', null, d.current ? [`v${d.current.version_number} `, st(d.current.approval_status)] : '—'),
           h('td', null, d.approved ? `v${d.approved.version_number}` : '—'),
@@ -48,7 +49,7 @@ export async function docPage(ctx) {
     const stageRow = summary.stages.find((s) => s.key === d.stage_key);
     const tab = (key, label) => h('button', { class: `btn sm ${mode === key ? 'primary' : ''}`, type: 'button', 'aria-pressed': mode === key ? 'true' : 'false', onClick: () => { mode = key; paint(); } }, label);
     body.replaceChildren(
-      h('div', { class: 'row between wrap' }, h('div', null, h('h2', null, d.title), h('p', { class: 'small muted' }, `${DOC_TYPES[d.document_type] || d.document_type} · ${stageName(d.stage_key)} · `, h('span', { class: 'mono' }, d.file_path))),
+      h('div', { class: 'row between wrap' }, h('div', null, h('h2', null, rawText(d.title)), h('p', { class: 'small muted' }, `${translate(DOC_TYPES[d.document_type] || d.document_type)} · ${stageName(d.stage_key)} · `, h('span', { class: 'mono' }, d.file_path))),
         h('div', { class: 'row' }, cur ? [badge(`v${cur.version_number}`), st(cur.approval_status)] : null)),
       h('div', { class: 'row wrap' }, tab('view', 'عرض'), tab('edit', 'تحرير'), tab('versions', 'الإصدارات والمقارنة'), h('a', { class: 'btn sm ghost', href: `#/p/${pid}/docs` }, '← كل الوثائق')),
       mode === 'view' ? viewPane(d, cur, stageRow) : mode === 'edit' ? editPane(d, cur) : versionsPane(d));
@@ -155,7 +156,7 @@ export async function docPage(ctx) {
       h('div', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', null,
         h('thead', null, h('tr', null, ['الإصدار', 'الحالة', 'بواسطة', 'التاريخ', 'الملخص', 'البصمة', ''].map((t) => h('th', null, t)))),
         h('tbody', null, vs.map((v) => h('tr', null, h('td', null, `v${v.version_number}`), h('td', null, st(v.approval_status)), h('td', null, v.created_by === 'assistant' ? 'المهارة' : 'أنت'),
-          h('td', { class: 'small' }, fmtDate(v.created_at)), h('td', { dir: 'auto' }, v.change_summary || '—'), h('td', { class: 'mono small' }, (v.checksum || '').slice(0, 10)),
+          h('td', { class: 'small' }, fmtDate(v.created_at)), h('td', { dir: 'auto' }, rawText(v.change_summary || '—')), h('td', { class: 'mono small' }, (v.checksum || '').slice(0, 10)),
           h('td', null, h('button', { class: 'btn sm', type: 'button', onClick: () => show(v) }, 'عرض')))))))),
       vs.length > 1 ? h('div', { class: 'card stack' }, h('h3', null, 'مقارنة إصدارين'), h('div', { class: 'row wrap' }, a, h('span', null, '↔'), b, h('button', { class: 'btn sm', type: 'button', onClick: cmp }, 'قارن')), out) : null);
   }
