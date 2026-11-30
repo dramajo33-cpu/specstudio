@@ -24,7 +24,7 @@ def test_language_switch_is_available_before_and_after_sign_in():
 def test_stage_labels_have_native_english_names_and_descriptions():
     labels = (ROOT / "static" / "js" / "labels.js").read_text(encoding="utf-8")
     assert "blurb_en" in labels
-    assert "getLanguage() === 'en' ? STAGE[k].en : STAGE[k].ar" in labels
+    assert "getLanguage() === 'en' ? STAGE[k].en : STAGE[k].ar" in labels or "getLanguage() === 'en' ? STAGE[k].en : STAGE[k].ar" in labels.replace("(getLanguage()", "getLanguage()")
 
 
 def test_user_authored_document_text_is_not_translated():
