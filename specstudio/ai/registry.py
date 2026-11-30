@@ -36,8 +36,8 @@ class ProviderRegistry:
         raw_id = provider_id if provider_id is not None else getattr(adapter, "name", "")
         if not isinstance(raw_id, str):
             raise ValueError("Provider ID must be a string.")
-        provider_id = raw_id.strip().lower()
-        if not _PROVIDER_ID_RE.fullmatch(provider_id):
+        provider_id = raw_id
+        if provider_id != provider_id.strip() or provider_id != provider_id.lower() or not _PROVIDER_ID_RE.fullmatch(provider_id):
             raise ValueError("Provider IDs must be 2-64 lowercase letters, digits, '_' or '-'.")
         if provider_id in self._providers:
             raise ValueError(f"Provider '{provider_id}' is already registered.")
