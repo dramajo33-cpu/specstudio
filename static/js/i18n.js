@@ -500,8 +500,6 @@ const DICT = {
   'لا مشاريع للتصدير.': 'There are no projects to export.',
   'يُتحقق من الأرشيف قبل أي كتابة: بصمات الوثائق، وسلامة المعرّفات، ووجود نفس إصدارات المهارات على هذا الخادم. أي مخالفة ترفض الاستيراد كاملًا دون تغيير شيء.': 'The archive is validated before anything is written: document checksums, identifier integrity, and availability of the same skill versions on this server. Any violation rejects the entire import without changing anything.',
   'ملف ZIP': 'ZIP file',
-};
-
   'المشروع': 'Project',
   'المرحلة': 'Stage',
   'المهارة': 'Skill',
@@ -594,7 +592,8 @@ const DICT = {
   'تغيرت حالة المرحلة أثناء التشغيل؛ لم يُحفظ الناتج': 'The stage state changed during the run; the output was not saved',
   'لا يوجد': 'None',
   'لا شيء': 'Nothing',
-  
+};
+
 const RULES = [
   [/^المورد (.+) غير موجود$/, 'Resource $1 not found'],
   [/^الحقل (.+) مطلوب$/, 'Field $1 is required'],
