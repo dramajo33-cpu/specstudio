@@ -602,7 +602,7 @@ const DICT = {
   'مخرجات المرحلة': 'Stage outputs',
   'تغيرت حالة المرحلة أثناء التشغيل؛ لم يُحفظ الناتج': 'The stage state changed during the run; the output was not saved',
   'لا يوجد': 'None',
-  'لا شيء': 'Nothing',,
+  'لا شيء': 'Nothing',
   'العربية': 'Arabic',
   '، ': ', ',
   'حدث خطأ من مزوّد الذكاء الاصطناعي': 'An AI provider error occurred',
