@@ -265,3 +265,8 @@ dialog.dlg pre { max-height: 55dvh; overflow: auto; background: var(--surface-2)
   .tabs a { padding-inline: 7px; font-size: .84rem; }
   .badge { white-space: normal; }
 }
+
+
+/* Visible bilingual language control */
+.lang-switch { min-width: 76px; font-weight: 700; border-color: var(--brand); color: var(--brand); }
+.lang-switch:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
