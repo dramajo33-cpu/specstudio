@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, badge, fmtDate, fmtNum, viewDialog, toast, errMsg } from '../dom.js';
+import { h, badge, fmtDate, fmtNum, viewDialog, toast, errMsg, rawText } from '../dom.js';
 import { stageName, STAGE } from '../labels.js';
 
 const ROLE_AR = { skill: 'تعليمات المهارة', reference: 'مرجع', resource: 'مورد', example: 'أمثلة', script: 'سكربت (بيانات خاملة)' };
@@ -15,7 +15,7 @@ export async function skillsPage(ctx) {
       const x = await api('GET', `/api/skills/${s.skill_id}/file?version=${encodeURIComponent(s.version)}&path=${encodeURIComponent(f.path)}`);
       viewDialog(`${s.skill_id} / ${f.path}`, h('div', { class: 'stack' },
         x.inert ? h('p', { class: 'badge warn' }, 'سكربت مخزَّن كبيانات غير موثوقة: لا يُنفَّذ أبدًا من هذا الموقع.') : h('p', { class: 'small muted' }, 'النص الأصلي كما هو في المستودع، دون تعديل.'),
-        h('pre', { dir: 'ltr' }, x.content)));
+        h('pre', { dir: 'ltr' }, rawText(x.content))));
     } catch (e) { toast(errMsg(e), 'bad'); }
   };
 
@@ -29,7 +29,7 @@ export async function skillsPage(ctx) {
       const repo = s.source_repository;
       return h('article', { class: 'card flat stack', 'aria-labelledby': `s-${s.skill_id}` },
         h('div', { class: 'row between wrap' }, h('h2', { id: `s-${s.skill_id}`, class: 'mono' }, s.skill_id), h('div', { class: 'row' }, s.active ? badge('الإصدار النشط', 'brand') : badge('إصدار محفوظ'), s.integrity_ok ? badge('سلامة الملفات ✓', 'ok') : badge('فشل التحقق', 'bad'))),
-        h('p', { class: 'small', dir: 'auto' }, s.description),
+        h('p', { class: 'small', dir: 'auto' }, rawText(s.description)),
         h('dl', { class: 'kv small' },
           h('dt', null, 'الإصدار'), h('dd', { class: 'mono' }, s.version),
           h('dt', null, 'المصدر'), h('dd', null, h('a', { href: repo, target: '_blank', rel: 'noopener noreferrer' }, repo.replace('https://', ''))),
