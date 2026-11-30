@@ -559,6 +559,7 @@ export function applyLanguage() {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = language;
   document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+  document.title = language === 'en' ? 'Spec Studio' : 'استوديو المواصفات';
 }
 
 export function translate(value) {
