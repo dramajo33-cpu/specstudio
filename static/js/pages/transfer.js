@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { h, badge, fmtDate, toast, errMsg, rawText } from '../dom.js';
 import { PROJECT_STATUS } from '../labels.js';
+import { translate } from '../i18n.js';
 
 export async function transferPage(ctx) {
   ctx.setTitle('التصدير والاستيراد');
@@ -15,7 +16,7 @@ export async function transferPage(ctx) {
     btn.disabled = true; out.replaceChildren();
     try {
       const r = await api('POST', '/api/projects/import', f);
-      out.replaceChildren(h('div', { class: 'card tone-ok', role: 'status' }, h('strong', null, 'استُعيد المشروع «', rawText(r.name), '».'), r.ids_remapped ? ' تعارضت معرّفاته مع مشروع موجود فمُنح معرّفات جديدة، وبقي الأصل كما هو.' : '',
+      out.replaceChildren(h('div', { class: 'card tone-ok', role: 'status' }, h('strong', null, translate('استُعيد المشروع'), ' «', rawText(r.name), '».'), r.ids_remapped ? ' تعارضت معرّفاته مع مشروع موجود فمُنح معرّفات جديدة، وبقي الأصل كما هو.' : '',
         h('p', null, h('a', { class: 'btn sm primary', href: `#/p/${r.project_id}` }, 'افتح المشروع'))));
       file.value = '';
     } catch (e) {
