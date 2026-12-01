@@ -247,7 +247,7 @@ export async function stagePage(ctx) {
     ];
     if (isAsst && hyp && hyp.text) {
       children.push(h('div', { class: 'hyp' }, h('strong', null, 'الفرضية الحالية: '), hyp.text,
-        typeof hyp.confidence === 'number' ? h('div', { class: 'conf' }, h('span', null, `الثقة: ${fmtPercent(hyp.confidence)}`), h('progress', { max: 100, value: hyp.confidence, 'aria-label': 'مستوى الثقة' })) : null,
+        typeof hyp.confidence === 'number' ? h('div', { class: 'conf' }, h('span', null, translate('الثقة: '), fmtPercent(hyp.confidence)), h('progress', { max: 100, value: hyp.confidence, 'aria-label': 'مستوى الثقة' })) : null,
         hyp.reason ? h('div', { class: 'small' }, `سبب عدم اليقين: ${hyp.reason}`) : null));
     }
     if (isAsst && meta.analysis) children.push(h('p', { class: 'small muted' }, `تحليل الإجابة: ${meta.analysis}`));
