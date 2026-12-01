@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { h, badge, fmtDate, fmtNum, fmtPercent, mdBox, toast, confirmDialog, randomId, errMsg, errorCard, spinner } from '../dom.js';
-import { STAGE, STAGE_STATUS, OUTPUT_STATUS, DOC_TYPES, MSG_KINDS, RUN_STATUS, DECISION_STATUS, VIOLATIONS, stageName } from '../labels.js';
+import { STAGE, STAGE_STATUS, OUTPUT_STATUS, DOC_TYPES, MSG_KINDS, RUN_STATUS, DECISION_STATUS, VIOLATIONS, stageName, stageDescription } from '../labels.js';
 import { getLanguage, translate } from '../i18n.js';
 import { loadDraft, saveDraft, clearDraft } from '../draft.js';
 import { projectLayout } from './project.js';
@@ -169,7 +169,7 @@ export async function stagePage(ctx) {
     return h('section', { class: 'card tone-ok', role: 'status', 'aria-labelledby': 'stage-transition' },
       h('h2', { id: 'stage-transition' }, `اكتملت ${stageName(from)} واعتمدت مخرجاتها`),
       h('p', null, 'المخرج المعتمد: ', approved.length ? approved.map((o) => translate(DOC_TYPES[o.type] || o.type)).join(getLanguage() === 'en' ? ', ' : '، ') : 'مخرجات المرحلة'),
-      h('p', null, `المرحلة التالية: ${stageName(key)}. ${getLanguage() === 'en' ? meta.blurb_en : meta.blurb}`),
+      h('p', null, `المرحلة التالية: ${stageName(key)}. ${stageDescription(key)}`),
       h('button', { class: 'btn primary', type: 'button', disabled: !data.ai_ready || !!data.active_run, onClick: continueWork }, data.messages.length ? 'تابع العمل في المرحلة التالية' : 'ابدأ المرحلة التالية'));
   }
 
