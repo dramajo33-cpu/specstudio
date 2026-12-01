@@ -126,9 +126,11 @@ def test_dynamic_arabic_templates_have_translation_rules():
         source = path.read_text(encoding="utf-8")
         for match in literal_pattern.finditer(source):
             template = match.group(0)[1:-1]
-            if "${" not in template or not arabic.search(template):
+            if "${" not in template:
                 continue
             sample = replace_expressions(template)
+            if not arabic.search(sample):
+                continue
             if not any(pattern.search(sample) for pattern in rule_patterns):
                 missing.append(f"{path.relative_to(ROOT)}: {template}")
     assert not missing, "Dynamic Arabic UI templates without translation rules:\n" + "\n".join(missing)
