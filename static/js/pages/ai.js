@@ -40,7 +40,7 @@ export async function aiPage(ctx) {
       : null;
     const ps = PROVIDER_STATUS[code] || PROVIDER_STATUS.provider_error;
     const keyIn = h('input', { id: 'k', type: 'password', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'none', dir: 'ltr', placeholder: view.has_key ? 'أدخل مفتاحًا جديدًا للاستبدال' : 'الصق مفتاح API', 'aria-describedby': 'k-h' });
-    const showBtn = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', onClick: () => { const p = keyIn.type === 'password'; keyIn.type = p ? 'text' : 'password'; showBtn.textContent = p ? 'إخفاء' : 'إظهار'; showBtn.setAttribute('aria-pressed', String(p)); } }, 'إظهار');
+    const showBtn = h('button', { class: 'btn', type: 'button', 'aria-pressed': 'false', onClick: () => { const p = keyIn.type === 'password'; keyIn.type = p ? 'text' : 'password'; showBtn.textContent = translate(p ? 'إخفاء' : 'إظهار'); showBtn.setAttribute('aria-pressed', String(p)); } }, 'إظهار');
     const model = h('input', { id: 'm', type: 'text', value: view.model || '', dir: 'ltr', autocomplete: 'off', 'aria-describedby': 'm-h' });
     const baseUrl = view.provider_id === 'openai-compatible'
       ? h('input', { id: 'base-url', type: 'url', value: view.base_url || '', dir: 'ltr', autocomplete: 'url', placeholder: 'https://api.example.com/v1', required: true })
