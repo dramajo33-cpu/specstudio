@@ -84,7 +84,9 @@ class RunService:
 
     # ------------------------------------------------------------------- enqueue
     def enqueue(self, conn: sqlite3.Connection, project_id: str, stage_key: str, user_id: str, retry_of: str | None = None) -> dict:
-        self.adapter.require_ready(conn, user_id)
+        provider_id = self.adapter.provider_id_for(conn, user_id)
+        self.adapter.require_ready(conn, user_id, provider_id)
+        model = self.adapter.model_for(conn, user_id, provider_id)
         stage = docs.stage_row(conn, project_id, stage_key)
         if not stage:
             raise not_found("المرحلة")
@@ -118,9 +120,9 @@ class RunService:
             rid = new_id()
             conn.execute(
                 "INSERT INTO agent_runs(id,project_id,stage_id,conversation_id,trigger_message_id,operation,status,request_status,response_status,attempt,repair_count,"
-                "skill_version_id,model,usage,context_manifest,validation,idempotency_key,retry_of,created_at) VALUES (?,?,?,?,?,?,'queued','pending','none',1,0,?,?,'{}','{}','{}',?,?,?)",
+                "skill_version_id,provider_id,model,usage,context_manifest,validation,idempotency_key,retry_of,created_at) VALUES (?,?,?,?,?,?,'queued','pending','none',1,0,?,?,?,'{}','{}','{}',?,?,?)",
                 (rid, project_id, stage["id"], conn.execute("SELECT id FROM conversations WHERE stage_id=?", (stage["id"],)).fetchone()["id"],
-                 trigger, op, stage["skill_version_id"], self.adapter.model_for(conn, user_id), idem, retry_of, now()))
+                 trigger, op, stage["skill_version_id"], provider_id, model, idem, retry_of, now()))
             emit(conn, project_id, "AgentRunQueued", "agent_run", rid, {"stage": stage_key, "operation": op}, actor="user")
             state.rebuild(conn, project_id)
         if self.s.sync_runs:
@@ -138,7 +140,7 @@ class RunService:
         st = conn.execute("SELECT stage_key FROM stages WHERE id=?", (d["stage_id"],)).fetchone()
         return {"id": d["id"], "project_id": d["project_id"], "stage_key": st["stage_key"], "operation": d["operation"], "status": d["status"],
                 "request_status": d["request_status"], "response_status": d["response_status"], "attempt": d["attempt"], "repair_count": d["repair_count"],
-                "error_code": d["error_code"], "error_message": d["error_message"], "model": d["model"], "usage": jload(d["usage"], {}),
+                "error_code": d["error_code"], "error_message": d["error_message"], "provider_id": d["provider_id"], "model": d["model"], "usage": jload(d["usage"], {}),
                 "validation": jload(d["validation"], {}), "created_at": d["created_at"], "started_at": d["started_at"], "finished_at": d["finished_at"],
                 "retry_of": d["retry_of"], "trigger_message_id": d["trigger_message_id"]}
 
@@ -256,7 +258,10 @@ class RunService:
             with tx(conn):
                 conn.execute("UPDATE agent_runs SET request_status='sent', repair_count=? WHERE id=?", (repairs, run_id))
             try:
-                result = self.adapter.complete(conn, uid, messages, max_tokens=MAX_TOKENS[key])
+                result = self.adapter.complete(
+                    conn, uid, messages, max_tokens=MAX_TOKENS[key],
+                    provider_id=run["provider_id"], model=run["model"],
+                )
             except ProviderError as e:
                 return self._fail(conn, run_id, e.code, e.message, e.detail if e.code == "provider_error" else None, request_failed=True, repairs=repairs)
             except ApiError as e:
