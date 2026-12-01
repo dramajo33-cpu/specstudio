@@ -153,3 +153,89 @@ def test_normalized_usage_sanitizes_invalid_token_counts():
         "native_input_tokens": "unknown",
         "native_output_tokens": 4,
     }
+
+
+@pytest.mark.parametrize(
+    ("transport_error", "expected_detail"),
+    [
+        (requests.Timeout("timeout contained secret-key"), "timeout"),
+        (requests.ConnectionError("connection contained secret-key"), "ConnectionError"),
+    ],
+)
+def test_openai_compatible_transport_normalizes_failures_and_closes_session(
+    monkeypatch, transport_error, expected_detail
+):
+    from specstudio.ai import openai_compatible
+    from specstudio.ai.openai_compatible import OpenAICompatibleProvider
+
+    observed = {}
+    monkeypatch.setattr(
+        openai_compatible,
+        "_resolve_public_ip",
+        lambda hostname: "93.184.216.34",
+    )
+
+    class FakeSession:
+        trust_env = True
+
+        def mount(self, prefix, adapter):
+            observed["mounted_prefix"] = prefix
+
+        def post(self, url, **kwargs):
+            observed["trust_env"] = self.trust_env
+            observed["url"] = url
+            observed["kwargs"] = kwargs
+            raise transport_error
+
+        def close(self):
+            observed["closed"] = True
+
+    monkeypatch.setattr(openai_compatible.requests, "Session", FakeSession)
+    provider = OpenAICompatibleProvider("https://api.example.com/v1")
+
+    with pytest.raises(ProviderError) as raised:
+        provider._post("secret-key", {"model": "test"}, 6)
+
+    assert raised.value.code == "network_error"
+    assert raised.value.detail == expected_detail
+    assert "secret-key" not in str(raised.value)
+    assert observed["mounted_prefix"] == "https://"
+    assert observed["trust_env"] is False
+    assert observed["kwargs"]["allow_redirects"] is False
+    assert observed["kwargs"]["timeout"] == (10, 6)
+    assert observed["kwargs"]["headers"]["Authorization"] == "Bearer secret-key"
+    assert observed["closed"] is True
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected_detail"),
+    [
+        (ValueError("not-json"), "malformed_response"),
+        ({"choices": []}, "malformed_response"),
+        (
+            {"choices": [{"message": {"content": {"text": "not plain text"}}}]},
+            "invalid_content",
+        ),
+    ],
+)
+def test_openai_compatible_parser_rejects_malformed_or_non_text_responses(
+    payload, expected_detail
+):
+    from specstudio.ai.openai_compatible import OpenAICompatibleProvider
+    from specstudio.ai.provider import ChatRequest
+
+    provider = OpenAICompatibleProvider("https://api.example.com/v1")
+    provider._post = lambda *args, **kwargs: FakeResponse(
+        status_code=200,
+        payload=payload,
+    )
+
+    with pytest.raises(ProviderError) as raised:
+        provider.chat(
+            "never-expose-this-key",
+            ChatRequest([{"role": "user", "content": "hello"}], "test-model"),
+            5,
+        )
+
+    assert raised.value.detail == expected_detail
+    assert "never-expose-this-key" not in str(raised.value)
