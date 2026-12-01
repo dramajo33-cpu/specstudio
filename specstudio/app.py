@@ -28,6 +28,9 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from .ai.edenai import EdenAIProvider
+from .ai.anthropic import AnthropicProvider
+from .ai.gemini import GeminiProvider
+from .ai.openai import OpenAIProvider
 from .ai.openai_compatible import OpenAICompatibleProvider
 from .ai.provider import AIProvider
 from .ai.registry import ProviderRegistry
@@ -677,7 +680,7 @@ def create_app(
     # Composition root: concrete adapters are registered here; RunService sees
     # only the provider-neutral AIProviderAdapter contract.
     installed_providers = providers if providers is not None else (
-        [provider] if provider is not None else [EdenAIProvider(S.edenai_base_url), OpenAICompatibleProvider()]
+        [provider] if provider is not None else [EdenAIProvider(S.edenai_base_url), OpenAICompatibleProvider(), OpenAIProvider(), AnthropicProvider(), GeminiProvider()]
     )
     if not installed_providers:
         raise ValueError("At least one AI provider adapter must be registered.")

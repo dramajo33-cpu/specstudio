@@ -143,14 +143,17 @@ class OpenAICompatibleProvider(AIProvider):
             return ProviderError("provider_error", "رفض المزوّد الطلب؛ تحقق من النموذج وإعدادات API.", status, detail)
         return ProviderError("provider_error", "حدث خطأ من مزوّد الذكاء الاصطناعي.", status, detail)
 
-    def chat(self, api_key: str, req: ChatRequest, timeout: float) -> ChatResult:
-        body = {
+    def _build_body(self, req: ChatRequest) -> dict:
+        return {
             "model": req.model,
             "messages": req.messages,
             "max_tokens": req.max_tokens,
             "temperature": req.temperature,
             "stream": False,
         }
+
+    def chat(self, api_key: str, req: ChatRequest, timeout: float) -> ChatResult:
+        body = self._build_body(req)
         response = self._post(api_key, body, timeout)
         if response.status_code != 200:
             raise self._classify(response, api_key)
