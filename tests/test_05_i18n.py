@@ -134,3 +134,11 @@ def test_dynamic_arabic_templates_have_translation_rules():
             if not any(pattern.search(sample) for pattern in rule_patterns):
                 missing.append(f"{path.relative_to(ROOT)}: {template}")
     assert not missing, "Dynamic Arabic UI templates without translation rules:\n" + "\n".join(missing)
+
+
+def test_language_switch_button_updates_in_shell_and_auth():
+    shell = (ROOT / "static" / "js" / "main.js").read_text(encoding="utf-8")
+    auth = (ROOT / "static" / "js" / "pages" / "auth.js").read_text(encoding="utf-8")
+    assert "id: 'language-switch'" in shell
+    assert "languageSwitch.textContent = getLanguage() === 'ar' ? 'English' : 'العربية'" in shell
+    assert "rawText(getLanguage() === 'ar' ? 'English' : 'العربية')" in auth
