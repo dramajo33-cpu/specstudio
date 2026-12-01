@@ -136,3 +136,104 @@ Chat Completions adapter.
 - These tests use scripted providers and local SQLite only. They validate
   routing and persistence behavior, not live provider credentials, billing,
   rate limits, or production network availability.
+
+
+## Phase 6: Conformance, test coverage, and extension guide
+
+### Built-in provider compatibility matrix
+
+| Provider ID | Wire API and endpoint | Authentication | Model identifier | Notes |
+| --- | --- | --- | --- | --- |
+| `edenai` | Eden AI v3 Chat Completions: `POST https://api.edenai.run/v3/chat/completions` | Bearer token | Eden AI `provider/model` form | Includes bounded retries for network, rate-limit, and upstream 5xx failures. |
+| `openai-compatible` | User-configured OpenAI Chat Completions endpoint: `POST {base_url}/chat/completions` | Bearer token | Endpoint-specific model name | HTTPS/443 only; public DNS is validated and pinned; redirects and environment proxies are disabled. |
+| `openai` | OpenAI Chat Completions: `POST https://api.openai.com/v1/chat/completions` | Bearer token | OpenAI model ID | Uses `max_completion_tokens`; does not use the Responses API in this engine contract. |
+| `anthropic` | Anthropic Messages: `POST https://api.anthropic.com/v1/messages` | `x-api-key` plus `anthropic-version` | Anthropic model ID | System messages are sent in the top-level `system` field. |
+| `gemini` | Gemini generateContent: `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | `x-goog-api-key` | Gemini model ID | System instructions and assistant role are translated to `systemInstruction` and `model`. |
+
+These are separate provider protocols, not interchangeable authentication aliases.
+A model ID must be valid for the selected provider. SpecStudio does not currently
+discover model catalogs or guarantee that a model available through one provider
+is available through another.
+
+### Common engine contract and current limitations
+
+The engine sends a stateless list of text messages through `ChatRequest` and
+receives a `ChatResult` containing text, model, usage, and finish reason. The
+Anthropic and Gemini adapters normalize their token counters to
+`prompt_tokens`, `completion_tokens`, and `total_tokens` and retain native
+counters. Eden AI, OpenAI, and OpenAI-compatible adapters currently preserve the
+provider's Chat Completions usage object instead of applying that normalization.
+Consequently, usage fields can differ by adapter and must not be treated as a
+cross-provider billing ledger or a verified charge amount.
+
+Current built-in adapters support text-only, non-streaming completion requests.
+The common contract does not yet expose image/audio/video inputs, file uploads,
+tool or function calling, streaming events, structured-output guarantees, model
+discovery, or provider-specific cache controls. Native OpenAI, Anthropic, and
+Gemini adapters do not implement automatic retries. Eden AI has its own bounded
+retry policy for transient failures. Rate limits, model availability, pricing,
+and actual API behavior remain controlled by each provider.
+
+A connection test sends a real, small authenticated completion request. It can
+consume provider tokens or credits. CI uses mocked HTTP responses and scripted
+providers; it does not call live vendor APIs.
+
+### Adding a provider adapter
+
+1. Add a module under `specstudio/ai/` and implement `AIProvider.chat()` and
+   `AIProvider.test()`. Keep the adapter independent of the skills and runner.
+2. Assign a stable lowercase provider ID and a display name. Treat the endpoint,
+   authentication scheme, request translation, response parser, usage mapping,
+   and finish-reason mapping as provider-specific behavior.
+3. For a first-party provider, use its fixed HTTPS API host and the shared
+   `specstudio.ai._http.post_json` transport. Do not follow redirects, inherit
+   environment proxies, or include API keys in query strings or error messages.
+   Use `classify_http_error`, `response_json`, and `normalized_usage` where
+   they fit the provider contract.
+4. Do not add a generic user-entered URL to a native adapter. User-defined
+   endpoints must use the separately hardened `openai-compatible` adapter;
+   extending that boundary requires a separate SSRF and egress-security review.
+5. Register the trusted adapter in the application composition in
+   `specstudio/app.py`. Do not import a concrete adapter from the skills engine.
+6. Add mocked tests for request URL and payload, authentication headers, response
+   parsing, usage and finish reason, malformed responses, HTTP error categories,
+   timeouts, transport failures, and confirmation that secrets are not exposed.
+   Include registration and provider-switch integration coverage where relevant.
+7. Update this matrix and document any protocol or feature limitations before
+   treating the adapter as supported.
+
+### Verification and CI
+
+Run the complete suite from the repository root:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The GitHub Actions workflow in `.github/workflows/tests.yml` runs the same pytest
+suite on pushes and pull requests using Python 3.12. Provider adapter tests use
+mock transports and do not require API keys. The suite includes:
+
+- `tests/test_06_provider_registry.py`: registry, OpenAI-compatible endpoint
+  validation, DNS pinning, and endpoint persistence.
+- `tests/test_07_native_provider_adapters.py`: OpenAI, Anthropic, Gemini,
+  native request translation, response normalization, and provider registration.
+- `tests/test_07_provider_security.py`: master-key handling, encrypted-secret
+  binding, key masking and rotation, and safe settings errors.
+- `tests/test_08_provider_switch_integration.py`: four-stage workflow continuity,
+  provider switching, and queued-run provider pinning.
+- `tests/test_09_provider_transport.py`: shared HTTP transport failures, stable
+  error classification, malformed JSON, content validation, and usage normalization.
+
+The current workflow is a test gate; it does not claim live-provider compatibility,
+static type checking, linting, or production network validation.
+
+### Operational key management
+
+Back up `SPECSTUDIO_MASTER_KEY` or `data/secrets/master.key` securely and
+separately from the SQLite database. Losing the master key makes stored provider
+credentials unrecoverable. Never commit the master key, provider API keys, raw
+authorization headers, or real credential values in fixtures. Rotate provider
+keys through the settings API so the replacement is tested before it becomes
+active.
