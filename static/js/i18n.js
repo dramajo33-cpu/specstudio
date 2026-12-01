@@ -619,7 +619,9 @@ const DICT = {
   'يختبر SpecStudio المفتاح بطلب صغير إلى المزوّد قبل حفظه. عند فشل استبدال المفتاح يبقى المفتاح السابق فعّالًا.': 'SpecStudio tests the key with a small provider request before saving it. If replacing the key fails, the previous key remains active.',
   'أدخل معرّف النموذج كما يحدده المزوّد.': 'Enter the model identifier as specified by the provider.',
   'تقدم المشروع': 'Project progress',
-  'حُفظت رسالتك في الخادم': 'Your message was saved on the server'
+  'حُفظت رسالتك في الخادم': 'Your message was saved on the server',
+  'حُفظ النموذج، لكن أضف مفتاح API لاختباره.': 'The model was saved, but add an API key to test it.',
+  'تم اختبار النموذج وحفظه بنجاح.': 'The model was tested and saved successfully.'
 
 };
 
@@ -652,6 +654,7 @@ const RULES = [
   [/^(.+): استُخدم الإصدار (.+) والأحدث (.+)$/, '$1: version $2 was used; latest version is $3'],
   [/^سيُعتمد الإصدار (.+) ويُصبح السابق «مستبدَلًا»\.$/, 'Version $1 will be approved and the previous one will become “Superseded”.'],
   [/^لم يُحفظ المفتاح الجديد \((.+)\)\. بقي الإعداد السابق كما هو\.$/, 'The new key was not saved ($1). The previous setting remains unchanged.'],
+  [/^لم يُعتمد النموذج الجديد \((.+)\)؛ بقي النموذج السابق كما هو\.$/, 'The new model was not accepted ($1); the previous model remains unchanged.'],
   [/^المهارة تعمل الآن \((.+)\)\.\.\.$/, 'Skill is running now ($1)…'],
   [/^استُعيد المشروع «(.+)»\.?$/, 'Project "$1" was restored.'],
   [/^استُعيد المشروع «(.+)»$/, 'Project "$1" was restored'],

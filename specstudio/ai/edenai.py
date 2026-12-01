@@ -11,6 +11,7 @@ import time
 
 import requests
 
+from ._http import post_json
 from .provider import AIProvider, ChatRequest, ChatResult, ProviderError
 
 
@@ -28,17 +29,13 @@ class EdenAIProvider(AIProvider):
         self._sleep = sleep
 
     def _post(self, api_key: str, body: dict, timeout: float) -> requests.Response:
-        try:
-            return requests.post(
-                f"{self.base_url}/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json=body, timeout=(10, timeout),
-                allow_redirects=False,          # never forward the Authorization header to a redirect target
-            )
-        except requests.Timeout as e:
-            raise ProviderError("network_error", "انتهت مهلة الاتصال بـ Eden AI", detail="timeout") from e
-        except requests.RequestException as e:
-            raise ProviderError("network_error", "تعذر الوصول إلى خدمة Eden AI", detail=type(e).__name__) from e
+        return post_json(
+            f"{self.base_url}/chat/completions",
+            api_key,
+            {},
+            body,
+            timeout,
+        )
 
     @staticmethod
     def _classify(resp: requests.Response, key: str) -> ProviderError:

@@ -21,7 +21,8 @@ PROVIDER = "edenai"  # Backward-compatibility identifier for existing installati
 
 
 def _hint(key: str) -> str:
-    return "••••" + key[-4:] if len(key) >= 12 else "••••"
+    # Do not expose even a suffix of a provider credential in API responses.
+    return "••••"
 
 
 class ProviderSettings:
@@ -122,12 +123,16 @@ class ProviderSettings:
         return self.default_model if provider_id == self.default_provider_id else ""
 
     def _validate_key(self, key: str) -> str:
-        key = (key or "").strip()
+        if not isinstance(key, str):
+            raise bad("key_format", "صيغة المفتاح غير صالحة")
+        key = key.strip()
         if not 8 <= len(key) <= 2048 or re.search(r"\s", key) or not key.isprintable():
             raise bad("key_format", "صيغة المفتاح غير صالحة")
         return key
 
     def _validate_model(self, model: str | None, provider_id: str) -> str:
+        if model is not None and not isinstance(model, str):
+            raise bad("model_invalid", "اسم النموذج غير صالح.")
         model = (model or self._default_model_for(provider_id)).strip()
         if not model:
             raise bad("model_required", "اسم النموذج مطلوب لهذا المزوّد.")
