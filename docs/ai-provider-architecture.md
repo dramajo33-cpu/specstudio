@@ -67,3 +67,27 @@ UX, and protocol-specific adapters belong to later phases.
   remain separate future adapters.
 - Connection tests send a minimal authenticated completion request and may incur
   a small provider charge; mocked contract tests do not consume API credits.
+
+
+## Phase 3: First-party provider adapters
+
+The built-in registry now includes separate adapters for OpenAI, Anthropic Messages,
+and Google Gemini generateContent, in addition to Eden AI and the OpenAI-compatible
+Chat Completions adapter.
+
+- OpenAI uses the official `https://api.openai.com/v1/chat/completions` host and
+  the existing Chat Completions wire contract. The Responses API is intentionally
+  not part of this phase because the engine contract is a stateless messages list.
+- Anthropic uses `POST /v1/messages`, `x-api-key`, and the required
+  `anthropic-version` header. System messages are lifted to the top-level
+  `system` field; user and assistant messages remain in the conversation.
+- Gemini uses `POST /v1beta/models/{model}:generateContent` with
+  `x-goog-api-key`. System instructions and role names are translated to Gemini's
+  native `systemInstruction`, `user`, and `model` structures.
+- The adapters normalize text, finish reason, and token usage into `ChatResult`.
+  Provider-native token counters are retained as additional usage fields.
+- Native provider endpoints are fixed in trusted application code. User-defined
+  endpoints remain exclusive to the existing SSRF-hardened OpenAI-compatible
+  adapter. All new HTTP calls disable environment proxies and redirects.
+- Current scope is text-only, non-streaming requests. Tool calling, multimodal
+  content, streaming, model discovery, and automatic retries are future work.
