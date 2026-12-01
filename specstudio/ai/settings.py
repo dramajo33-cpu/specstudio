@@ -217,15 +217,41 @@ class ProviderSettings:
 
     def update_model(self, conn: sqlite3.Connection, user_id: str, model: str,
                      provider_id: str | None = None) -> dict:
+        """Only adopt a changed model after an authenticated test succeeds."""
         provider_id = self._provider_id(conn, user_id, provider_id)
         model = self._validate_model(model, provider_id)
+        row = conn.execute(
+            "SELECT ciphertext,model,base_url FROM ai_provider_settings WHERE user_id=? AND provider=?",
+            (user_id, provider_id),
+        ).fetchone()
+
+        if not row or row["ciphertext"] is None:
+            with tx(conn):
+                self._ensure_row(conn, user_id, provider_id, model)
+                conn.execute(
+                    "UPDATE ai_provider_settings SET model=?,status='not_configured',last_success_at=NULL,"
+                    "last_error_code=NULL,updated_at=? WHERE user_id=? AND provider=?",
+                    (model, now(), user_id, provider_id),
+                )
+            return {**self.view(conn, user_id, provider_id), "saved": True, "test_result": "not_configured"}
+
+        key = self._secret(conn, user_id, provider_id)
+        if key is None:
+            raise ApiError(409, "ai_not_ready", "أعد إدخال مفتاح المزوّد قبل تغيير النموذج.")
+        status, error_code = self._try(conn, user_id, provider_id, key, model, row["base_url"])
+        if status != "connected":
+            self._record(conn, user_id, provider_id, status, error_code, tested=True)
+            return {**self.view(conn, user_id, provider_id), "saved": False, "test_result": status}
+
+        timestamp = now()
         with tx(conn):
-            self._ensure_row(conn, user_id, provider_id, model)
             conn.execute(
-                "UPDATE ai_provider_settings SET model=?,updated_at=? WHERE user_id=? AND provider=?",
-                (model, now(), user_id, provider_id),
+                "UPDATE ai_provider_settings SET model=?,status='connected',last_test_at=?,last_success_at=?,"
+                "last_error_code=NULL,last_attempt_at=?,last_attempt_status='connected',"
+                "last_attempt_error_code=NULL,updated_at=? WHERE user_id=? AND provider=?",
+                (model, timestamp, timestamp, timestamp, timestamp, user_id, provider_id),
             )
-        return self.view(conn, user_id, provider_id)
+        return {**self.view(conn, user_id, provider_id), "saved": True, "test_result": "connected"}
 
     def remove_key(self, conn: sqlite3.Connection, user_id: str, provider_id: str | None = None) -> dict:
         provider_id = self._provider_id(conn, user_id, provider_id)
@@ -313,7 +339,7 @@ class AIProviderAdapter:
         except ProviderError as exc:
             self._settings._record(
                 conn, user_id, provider_id, exc.code,
-                exc.detail if exc.code == "provider_error" else exc.code,
+                "insufficient_credits" if exc.code == "provider_error" and exc.detail == "insufficient_credits" else exc.code,
             )
             raise
         self._settings._record(conn, user_id, provider_id, "connected", None)
