@@ -626,6 +626,7 @@ const DICT = {
 };
 
 const RULES = [
+  [/^تم اختيار (.+) كمزوّد نشط\.$/, 'Selected $1 as the active provider.'],
   [/^فشل آخر تشغيل \((.+)\) — يمكن إعادة المحاولة$/, 'The last run failed ($1) — you can retry'],
   [/^(\d+) مخرجات لاحقة قد تكون قديمة بعد تغيير في مرحلة سابقة$/, '$1 later outputs may be stale after a change in an earlier stage'],
   [/^المورد (.+) غير موجود$/, 'Resource $1 not found'],
