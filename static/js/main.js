@@ -50,7 +50,7 @@ function buildShell() {
   const header = h('header', { class: 'app-header' }, h('div', { class: 'inner' },
     h('a', { class: 'brand', href: '#/' }, h('span', { class: 'mark', 'aria-hidden': 'true' }, 'S'), 'استوديو المواصفات'),
     nav,
-    h('div', { class: 'userbox' }, h('button', { class: 'btn sm lang-switch', type: 'button', onClick: toggleLanguage, 'aria-label': 'تغيير اللغة' }, getLanguage() === 'ar' ? 'English' : 'العربية'),
+    h('div', { class: 'userbox' }, h('button', { id: 'language-switch', class: 'btn sm lang-switch', type: 'button', onClick: toggleLanguage, 'aria-label': 'تغيير اللغة' }, rawText(getLanguage() === 'ar' ? 'English' : 'العربية')),
       h('span', null, rawText(session.user.display_name || session.user.username)),
       h('button', { class: 'btn sm ghost', type: 'button', onClick: logout }, 'خروج'))));
   app.replaceChildren(header, main);
@@ -158,6 +158,8 @@ async function render() {
 window.addEventListener('hashchange', render);
 window.addEventListener('ss:language-changed', async () => {
   if (!session) return;
+  const languageSwitch = $('#language-switch');
+  if (languageSwitch) languageSwitch.textContent = getLanguage() === 'ar' ? 'English' : 'العربية';
   const snapshot = captureFormState();
   await render();
   restoreFormState(snapshot);
