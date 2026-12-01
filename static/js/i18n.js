@@ -2,6 +2,9 @@ const STORAGE_KEY = 'specstudio.language';
 
 const DICT = {
   'استوديو المواصفات': 'Spec Studio',
+  'استُعيد المشروع': 'Project restored',
+  'الثقة: ': 'Confidence: ',
+  ' (ثقة ': ' (confidence ',
   'تغيير اللغة': 'Change language',
   'تخطَّ إلى المحتوى الرئيسي': 'Skip to main content',
   'جارٍ استعادة حالة المشروع من الخادم…': 'Restoring project state from the server…',
@@ -626,6 +629,8 @@ const DICT = {
 };
 
 const RULES = [
+  [/^مزوّد الذكاء الاصطناعي: (.+)$/, 'AI provider: $1'],
+  [/^تم اختيار (.+) كمزوّد نشط\.$/, 'Selected $1 as the active provider.'],
   [/^فشل آخر تشغيل \((.+)\) — يمكن إعادة المحاولة$/, 'The last run failed ($1) — you can retry'],
   [/^(\d+) مخرجات لاحقة قد تكون قديمة بعد تغيير في مرحلة سابقة$/, '$1 later outputs may be stale after a change in an earlier stage'],
   [/^المورد (.+) غير موجود$/, 'Resource $1 not found'],

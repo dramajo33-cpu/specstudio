@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, errMsg } from '../dom.js';
+import { h, errMsg, rawText } from '../dom.js';
 import { getLanguage, toggleLanguage } from '../i18n.js';
 
 export function renderAuth(app, status, onSession) {
@@ -37,7 +37,7 @@ export function renderAuth(app, status, onSession) {
         const values = { username: user.value, password: pass.value, displayName: disp.value };
         toggleLanguage();
         paint(values);
-      }, 'aria-label': 'تغيير اللغة' }, getLanguage() === 'ar' ? 'English' : 'العربية')),
+      }, 'aria-label': 'تغيير اللغة' }, rawText(getLanguage() === 'ar' ? 'English' : 'العربية'))),
       h('div', { class: 'center' }, h('div', { class: 'splash-mark', 'aria-hidden': 'true' }, 'S'), h('h1', null, 'استوديو المواصفات'),
         h('p', { class: 'muted' }, status.needs_setup ? 'لا يوجد حساب بعد. أنشئ حساب المالك الأول.' : 'سجّل الدخول لمتابعة مشاريعك.')),
       form,

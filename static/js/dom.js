@@ -49,7 +49,11 @@ export function fmtDate(iso) {
 }
 
 export function fmtNum(n, digits = 0) {
-  try { return Number(n).toLocaleString('ar-u-nu-latn', { maximumFractionDigits: digits }); } catch { return String(n); }
+  try { return Number(n).toLocaleString(localeTag(), { maximumFractionDigits: digits }); } catch { return String(n); }
+}
+
+export function fmtPercent(n, digits = 0) {
+  return `${fmtNum(n, digits)}${localeTag() === 'en-US' ? '%' : '٪'}`;
 }
 
 export function randomId() {
