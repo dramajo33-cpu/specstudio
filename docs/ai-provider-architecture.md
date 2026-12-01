@@ -158,11 +158,13 @@ is available through another.
 ### Common engine contract and current limitations
 
 The engine sends a stateless list of text messages through `ChatRequest` and
-receives a `ChatResult` containing text, model, usage, and finish reason. Provider
-usage counters are normalized to `prompt_tokens`, `completion_tokens`, and
-`total_tokens` where the upstream response supplies them; provider-native
-counters may also be retained. Missing or invalid normalized counters become
-zero and must not be interpreted as a verified billing amount.
+receives a `ChatResult` containing text, model, usage, and finish reason. The
+Anthropic and Gemini adapters normalize their token counters to
+`prompt_tokens`, `completion_tokens`, and `total_tokens` and retain native
+counters. Eden AI, OpenAI, and OpenAI-compatible adapters currently preserve the
+provider's Chat Completions usage object instead of applying that normalization.
+Consequently, usage fields can differ by adapter and must not be treated as a
+cross-provider billing ledger or a verified charge amount.
 
 Current built-in adapters support text-only, non-streaming completion requests.
 The common contract does not yet expose image/audio/video inputs, file uploads,
