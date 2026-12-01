@@ -62,8 +62,8 @@ class AnthropicProvider(AIProvider):
         normalized = normalized_usage(
             input_tokens + cache_creation + cache_read,
             output_tokens,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
+            anthropic_input_tokens=input_tokens,
+            anthropic_output_tokens=output_tokens,
             cache_creation_input_tokens=cache_creation,
             cache_read_input_tokens=cache_read,
         )
