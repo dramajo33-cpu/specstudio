@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { h, badge, fmtDate, fmtNum, fmtPercent, errorCard, errMsg, toast, rawText } from '../dom.js';
-import { STAGES, STAGE_STATUS, OUTPUT_STATUS, EVENT_LABELS, stageName, stageDescription } from '../labels.js';
+import { STAGE_STATUS, OUTPUT_STATUS, EVENT_LABELS, stageName, stageDescription } from '../labels.js';
 
 /** هيكل صفحات المشروع: العنوان + التقدم الفعلي + التبويبات. يرجع {body, summary} أو null عند الخطأ. */
 export async function projectLayout(ctx, active) {
@@ -50,10 +50,9 @@ export async function dashboardPage(ctx) {
   const stageCards = s.stages.map((x) => {
     const [stl, tone] = STAGE_STATUS[x.status];
     const [outl, outTone] = OUTPUT_STATUS[x.output_status] || [x.output_status, ''];
-    const meta = STAGES.find((m) => m.key === x.key);
     return h('article', { class: `card flat stage-card ${x.status}` },
       h('div', { class: 'row between' }, h('span', { class: 'num' }, fmtNum(x.ordinal)), badge(stl, tone)),
-      h('h2', null, stageName(x.key)), h('p', { class: 'small muted grow' }, `${stageDescription(x.key)}`),
+      h('h2', null, stageName(x.key)), h('p', { class: 'small muted grow' }, stageDescription(x.key)),
       h('progress', { max: 100, value: x.progress, 'aria-label': `تقدم ${stageName(x.key)}` }),
       h('div', { class: 'row between small' }, h('span', null, 'المخرجات'), badge(outl, outTone)),
       h('p', { class: 'small muted mono' }, `${x.skill_id}@${x.skill_version}`),
