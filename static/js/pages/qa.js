@@ -79,7 +79,7 @@ export async function qaPage(ctx) {
       h('form', { class: 'card row wrap', role: 'search', onSubmit: search }, h('div', { class: 'grow', style: null }, q), h('button', { class: 'btn', type: 'submit' }, 'بحث')),
       results,
       h('div', { class: 'row wrap' },
-        h('select', { 'aria-label': 'تصفية بالمرحلة', onChange: (e) => { fStage = e.target.value; paint(); } }, h('option', { value: '' }, 'كل المراحل'), STAGES.map((s) => h('option', { value: s.key, selected: s.key === fStage }, s.ar))),
+        h('select', { 'aria-label': 'تصفية بالمرحلة', onChange: (e) => { fStage = e.target.value; paint(); } }, h('option', { value: '' }, 'كل المراحل'), STAGES.map((s) => h('option', { value: s.key, selected: s.key === fStage }, stageName(s.key)))),
         h('select', { 'aria-label': 'تصفية بالحالة', onChange: (e) => { fStatus = e.target.value; paint(); } }, h('option', { value: '' }, 'كل الحالات'), Object.entries(QUESTION_STATUS).map(([v, [l]]) => h('option', { value: v, selected: v === fStatus }, l))),
         h('span', { class: 'muted small' }, `${fmtNum(list.length)} من ${fmtNum(questions.length)}`)),
       list.length ? h('div', { class: 'stack' }, list.map(card)) : h('div', { class: 'card empty' }, 'لا أسئلة مطابقة.'));
