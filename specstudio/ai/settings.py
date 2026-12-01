@@ -113,8 +113,8 @@ class ProviderSettings:
         ).fetchone()
         return bool(row and row["ciphertext"] is not None and row["last_success_at"] and row["status"] != "invalid_api_key")
 
-    def require_ready(self, conn: sqlite3.Connection, user_id: str) -> None:
-        provider_id = self.active_provider_id(conn, user_id)
+    def require_ready(self, conn: sqlite3.Connection, user_id: str, provider_id: str | None = None) -> None:
+        provider_id = self._provider_id(conn, user_id, provider_id)
         if not self.is_ready(conn, user_id, provider_id):
             name = self._registry.describe(provider_id)["name"]
             raise ApiError(409, "ai_not_ready", f"لم يتم إعداد مفتاح {name} والتحقق من نجاح الاتصال بعد.")
@@ -315,11 +315,15 @@ class AIProviderAdapter:
         self._registry = settings._registry
         self._timeout = timeout
 
-    def require_ready(self, conn: sqlite3.Connection, user_id: str) -> None:
-        self._settings.require_ready(conn, user_id)
+    def provider_id_for(self, conn: sqlite3.Connection, user_id: str) -> str:
+        """Return the active provider ID so a run can pin its selection at enqueue time."""
+        return self._settings.active_provider_id(conn, user_id)
 
-    def model_for(self, conn: sqlite3.Connection, user_id: str) -> str:
-        provider_id = self._settings.active_provider_id(conn, user_id)
+    def require_ready(self, conn: sqlite3.Connection, user_id: str, provider_id: str | None = None) -> None:
+        self._settings.require_ready(conn, user_id, provider_id)
+
+    def model_for(self, conn: sqlite3.Connection, user_id: str, provider_id: str | None = None) -> str:
+        provider_id = self._settings._provider_id(conn, user_id, provider_id)
         row = conn.execute(
             "SELECT model FROM ai_provider_settings WHERE user_id=? AND provider=?",
             (user_id, provider_id),
@@ -327,12 +331,15 @@ class AIProviderAdapter:
         return row["model"] if row else self._settings._default_model_for(provider_id)
 
     def complete(self, conn: sqlite3.Connection, user_id: str, messages: list[dict],
-                 max_tokens: int = 8000, temperature: float = 0.4) -> ChatResult:
-        provider_id = self._settings.active_provider_id(conn, user_id)
+                 max_tokens: int = 8000, temperature: float = 0.4,
+                 provider_id: str | None = None, model: str | None = None) -> ChatResult:
+        # A run passes its pinned provider/model. Direct callers may omit them and
+        # continue to use the user's currently active provider.
+        provider_id = self._settings._provider_id(conn, user_id, provider_id)
         key = self._settings._secret(conn, user_id, provider_id)
         if key is None:
             raise ProviderError("invalid_api_key", "لم يتم حفظ مفتاح للمزوّد المحدد.")
-        model = self.model_for(conn, user_id)
+        model = self._settings._validate_model(model, provider_id) if model is not None else self.model_for(conn, user_id, provider_id)
         provider = self._settings._provider_for(conn, user_id, provider_id)
         try:
             result = provider.chat(key, ChatRequest(messages, model, max_tokens, temperature), self._timeout)

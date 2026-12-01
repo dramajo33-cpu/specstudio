@@ -116,3 +116,23 @@ Chat Completions adapter.
 - All built-in transports disable environment proxy inheritance and redirects.
   This includes Eden AI, so an ambient proxy cannot silently receive a provider
   Authorization header.
+
+
+## Phase 5: Run-level provider pinning and workflow integration
+
+- When a stage run is enqueued, SpecStudio snapshots the active provider ID and
+  configured model into that run's record. Execution and every bounded repair
+  attempt use that same pair; changing the account's active provider affects
+  only subsequently enqueued runs.
+- Migration `0004_pin_provider_per_run` adds the provider identity to
+  `agent_runs`. Existing historical runs retain a null provider ID because
+  their original provider cannot be reconstructed reliably from the old schema.
+- The skills engine still consumes only `AIProviderAdapter`; no concrete
+  provider SDK, key, or protocol is exposed to the four skills.
+- Integration coverage exercises the complete four-stage workflow while
+  switching among installed providers, verifies project/conversation/document
+  continuity, and simulates a queued asynchronous run whose active provider is
+  changed before execution.
+- These tests use scripted providers and local SQLite only. They validate
+  routing and persistence behavior, not live provider credentials, billing,
+  rate limits, or production network availability.

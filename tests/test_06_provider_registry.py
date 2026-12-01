@@ -94,7 +94,7 @@ def test_v1_migration_preserves_existing_encrypted_provider_settings(tmp_path):
              "2026-11-30T00:00:00Z", "2026-11-30T00:00:00Z"),
         )
 
-        assert migrate(conn) == ["0002_provider_neutral", "0003_openai_compatible"]
+        assert migrate(conn) == ["0002_provider_neutral", "0003_openai_compatible", "0004_pin_provider_per_run"]
         preserved = conn.execute(
             "SELECT provider,model,ciphertext,nonce,key_id,status FROM ai_provider_settings WHERE user_id=?",
             (user_id,),
@@ -114,6 +114,7 @@ def test_v1_migration_preserves_existing_encrypted_provider_settings(tmp_path):
         ).fetchone()[0] == 2
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         assert "base_url" in {row[1] for row in conn.execute("PRAGMA table_info(ai_provider_settings)")}
+        assert "provider_id" in {row[1] for row in conn.execute("PRAGMA table_info(agent_runs)")}
     finally:
         conn.close()
 
