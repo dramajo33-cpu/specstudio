@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, badge, fmtDate, fmtNum, mdBox, toast, randomId, errMsg, rawText } from '../dom.js';
+import { h, badge, fmtDate, fmtNum, fmtPercent, mdBox, toast, randomId, errMsg, rawText } from '../dom.js';
 import { STAGES, CLASSIFICATION, QUESTION_STATUS, stageName } from '../labels.js';
 import { projectLayout } from './project.js';
 
@@ -58,7 +58,7 @@ export async function qaPage(ctx) {
     return h('article', { class: 'card flat stack', 'aria-labelledby': `qq-${qn.id}` },
       h('div', { class: 'row between wrap' }, h('strong', { id: `qq-${qn.id}` }, stageName(qn.stage_key)), h('div', { class: 'row' }, qn.source === 'ai' ? badge('من المهارة') : badge(qn.source || ''), badge(sl, st))),
       mdBox(qn.question_text),
-      qn.hypothesis ? h('p', { class: 'small muted', dir: 'auto' }, `فرضية المساعد وقتها: ${qn.hypothesis}`, typeof qn.confidence === 'number' ? ` (ثقة ${fmtNum(qn.confidence)}٪)` : '') : null,
+      qn.hypothesis ? h('p', { class: 'small muted', dir: 'auto' }, `فرضية المساعد وقتها: ${qn.hypothesis}`, typeof qn.confidence === 'number' ? ` (ثقة ${fmtPercent(qn.confidence)})` : '') : null,
       qn.guess ? h('p', { class: 'small muted', dir: 'auto' }, `تخمين المساعد: ${qn.guess}`) : null,
       qn.answers.length ? h('div', null, h('h3', null, 'الإجابات'), h('ol', { class: 'list-clean', reversed: true }, qn.answers.map((a) => h('li', null,
         h('div', { class: 'row wrap small' }, badge(`الإصدار ${fmtNum(a.version)}`, a.version === qn.answers[0].version ? 'brand' : ''), badge(CLASSIFICATION[a.classification]?.[0] || a.classification, CLASSIFICATION[a.classification]?.[1] || ''),
