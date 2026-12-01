@@ -8,6 +8,7 @@ export const STAGES = [
 ];
 export const STAGE = Object.fromEntries(STAGES.map((s) => [s.key, s]));
 export const stageName = (k) => (STAGE[k] ? (getLanguage() === 'en' ? STAGE[k].en : STAGE[k].ar) : k);
+export const stageDescription = (k) => (STAGE[k] ? (getLanguage() === 'en' ? STAGE[k].blurb_en : STAGE[k].blurb) : '');
 
 export const STAGE_STATUS = { locked: ['مقفلة', ''], active: ['نشطة', 'brand'], completed: ['مكتملة', 'ok'] };
 export const PROJECT_STATUS = { active: ['نشط', 'brand'], completed: ['مكتمل', 'ok'] };
