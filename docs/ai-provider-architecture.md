@@ -91,3 +91,28 @@ Chat Completions adapter.
   adapter. All new HTTP calls disable environment proxies and redirects.
 - Current scope is text-only, non-streaming requests. Tool calling, multimodal
   content, streaming, model discovery, and automatic retries are future work.
+
+
+## Phase 4: Credential and settings hardening
+
+- Provider credentials remain AES-256-GCM encrypted in the local SQLite database. The
+  encryption key is supplied through `SPECSTUDIO_MASTER_KEY` or a local
+  `data/secrets/master.key` file; the directory is restricted to mode `0700`
+  and the key file to `0600` on POSIX systems.
+- The master-key file is created atomically, read without following symlinks, and
+  rejected unless it is a regular file containing exactly 32 decoded bytes.
+  AES-GCM additional authenticated data binds each ciphertext to its user and
+  provider identifier.
+- API responses reveal only whether a key exists and a fully masked placeholder;
+  they never reveal any part of the credential. Exports do not include provider
+  credentials or the master key.
+- New keys are authenticated before replacement. A failed rotation leaves the
+  previous encrypted key active. Model changes with an existing key are also
+  tested against the selected adapter before the new model is committed; without
+  a key, a model may be staged but the provider remains not ready.
+- Provider error details returned by upstream services are not persisted as
+  settings error codes. Only stable error categories are recorded, avoiding
+  storage or disclosure of arbitrary upstream response bodies.
+- All built-in transports disable environment proxy inheritance and redirects.
+  This includes Eden AI, so an ambient proxy cannot silently receive a provider
+  Authorization header.

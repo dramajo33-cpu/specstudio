@@ -67,7 +67,18 @@ export async function aiPage(ctx) {
       changed();
     }).then(paint);
 
-    const saveModel = () => run(async () => { view = await api('PUT', '/api/ai/model', { model: model.value.trim(), provider: view.provider_id }); note = { tone: 'ok', text: 'حُدّث اسم النموذج.' }; changed(); }).then(paint);
+    const saveModel = () => run(async () => {
+      const result = await api('PUT', '/api/ai/model', { model: model.value.trim(), provider: view.provider_id });
+      view = result;
+      if (!result.saved) {
+        note = { tone: 'bad', text: `لم يُعتمد النموذج الجديد (${translate(PROVIDER_STATUS[result.test_result]?.ar || result.test_result)})؛ بقي النموذج السابق كما هو.` };
+      } else if (result.test_result === 'not_configured') {
+        note = { tone: 'warn', text: 'حُفظ النموذج، لكن أضف مفتاح API لاختباره.' };
+      } else {
+        note = { tone: 'ok', text: 'تم اختبار النموذج وحفظه بنجاح.' };
+      }
+      changed();
+    }).then(paint);
 
     const remove = async () => {
       const ok = await confirmDialog({ title: 'حذف مفتاح المزوّد؟', message: 'ستتوقف المراحل الأربع عن إرسال الطلبات عبر هذا المزوّد حتى تضيف مفتاحًا جديدًا. تبقى كل محادثاتك وإجاباتك محفوظة.', confirmText: 'احذف المفتاح', danger: true });

@@ -21,7 +21,8 @@ PROVIDER = "edenai"  # Backward-compatibility identifier for existing installati
 
 
 def _hint(key: str) -> str:
-    return "••••" + key[-4:] if len(key) >= 12 else "••••"
+    # Do not expose even a suffix of a provider credential in API responses.
+    return "••••"
 
 
 class ProviderSettings:
@@ -122,12 +123,16 @@ class ProviderSettings:
         return self.default_model if provider_id == self.default_provider_id else ""
 
     def _validate_key(self, key: str) -> str:
-        key = (key or "").strip()
+        if not isinstance(key, str):
+            raise bad("key_format", "صيغة المفتاح غير صالحة")
+        key = key.strip()
         if not 8 <= len(key) <= 2048 or re.search(r"\s", key) or not key.isprintable():
             raise bad("key_format", "صيغة المفتاح غير صالحة")
         return key
 
     def _validate_model(self, model: str | None, provider_id: str) -> str:
+        if model is not None and not isinstance(model, str):
+            raise bad("model_invalid", "اسم النموذج غير صالح.")
         model = (model or self._default_model_for(provider_id)).strip()
         if not model:
             raise bad("model_required", "اسم النموذج مطلوب لهذا المزوّد.")
@@ -212,15 +217,41 @@ class ProviderSettings:
 
     def update_model(self, conn: sqlite3.Connection, user_id: str, model: str,
                      provider_id: str | None = None) -> dict:
+        """Only adopt a changed model after an authenticated test succeeds."""
         provider_id = self._provider_id(conn, user_id, provider_id)
         model = self._validate_model(model, provider_id)
+        row = conn.execute(
+            "SELECT ciphertext,model,base_url FROM ai_provider_settings WHERE user_id=? AND provider=?",
+            (user_id, provider_id),
+        ).fetchone()
+
+        if not row or row["ciphertext"] is None:
+            with tx(conn):
+                self._ensure_row(conn, user_id, provider_id, model)
+                conn.execute(
+                    "UPDATE ai_provider_settings SET model=?,status='not_configured',last_success_at=NULL,"
+                    "last_error_code=NULL,updated_at=? WHERE user_id=? AND provider=?",
+                    (model, now(), user_id, provider_id),
+                )
+            return {**self.view(conn, user_id, provider_id), "saved": True, "test_result": "not_configured"}
+
+        key = self._secret(conn, user_id, provider_id)
+        if key is None:
+            raise ApiError(409, "ai_not_ready", "أعد إدخال مفتاح المزوّد قبل تغيير النموذج.")
+        status, error_code = self._try(conn, user_id, provider_id, key, model, row["base_url"])
+        if status != "connected":
+            self._record(conn, user_id, provider_id, status, error_code, tested=True)
+            return {**self.view(conn, user_id, provider_id), "saved": False, "test_result": status}
+
+        timestamp = now()
         with tx(conn):
-            self._ensure_row(conn, user_id, provider_id, model)
             conn.execute(
-                "UPDATE ai_provider_settings SET model=?,updated_at=? WHERE user_id=? AND provider=?",
-                (model, now(), user_id, provider_id),
+                "UPDATE ai_provider_settings SET model=?,status='connected',last_test_at=?,last_success_at=?,"
+                "last_error_code=NULL,last_attempt_at=?,last_attempt_status='connected',"
+                "last_attempt_error_code=NULL,updated_at=? WHERE user_id=? AND provider=?",
+                (model, timestamp, timestamp, timestamp, timestamp, user_id, provider_id),
             )
-        return self.view(conn, user_id, provider_id)
+        return {**self.view(conn, user_id, provider_id), "saved": True, "test_result": "connected"}
 
     def remove_key(self, conn: sqlite3.Connection, user_id: str, provider_id: str | None = None) -> dict:
         provider_id = self._provider_id(conn, user_id, provider_id)
@@ -308,7 +339,7 @@ class AIProviderAdapter:
         except ProviderError as exc:
             self._settings._record(
                 conn, user_id, provider_id, exc.code,
-                exc.detail if exc.code == "provider_error" else exc.code,
+                "insufficient_credits" if exc.code == "provider_error" and exc.detail == "insufficient_credits" else exc.code,
             )
             raise
         self._settings._record(conn, user_id, provider_id, "connected", None)
